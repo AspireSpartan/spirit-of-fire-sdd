@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.6: a second check for suspicious skills with SkillSpector, 2026-11-29
+
+Anders vets every outside skill by hand, so a hostile skill cannot make her run anything. But a hand read can miss obfuscated code or a hidden network call. v0.6 adds NVIDIA SkillSpector as an optional second check for a skill that already looks suspicious. It is an external command-line tool, pinned to one commit and run only with `--no-llm`, so it is free. It is not a skill and not an MCP server, and nothing of it goes into `.claude/`. Anders runs the scan herself, on Cutter's order, through a shell that a guard hook locks to that one command. Nothing new is loaded in a normal session.
+
+### New
+- **Guide** `user-level/tools/skillspector/SKILLSPECTOR.md`: what SkillSpector is ([NVIDIA/SkillSpector](https://github.com/NVIDIA/SkillSpector), Apache-2.0, v2.13.7, commit `c323ad4c43e3c8f2de051572cc25b2711d11e648`), the pinned install in `%LOCALAPPDATA%\Tools\SkillSpector` (git clone, detached checkout, `uv sync --frozen --no-dev --python 3.13`), the scan command, the workflow rules, the data that leaves the machine (dependency names and versions to OSV.dev), and the limits. The install, scan command and safety rules are kept word for word as tested. The workflow rules now say that the researcher (Anders) runs the scan on the main agent's (Cutter's) order and reports back. A short "In Spirit of Fire" section on top maps the roles.
+- **Workflow:** Anders vets by hand first. If the skill looks suspicious, she reports the repository and commit she read. **Only on your order**, Cutter downloads that same commit into `%USERPROFILE%\skill-quarantine\<name>.zip` and sends Anders with a mission that orders the scan. Anders runs it, writes the JSON to `.agents/research/<name>-skillspector.json` (no spaces in any path), reads it as untrusted data (`execution_successful` and `is_complete` first; a failed or incomplete scan means "not scanned") and reports her findings back to Cutter, who tells you. Cutter never runs the scan. The scan can only lower a verdict, never raise it. Exit code 0 means no gate fired, not "safe". You still approve every install by name and commit hash.
+- **Scan wrapper** `user-level/tools/skillspector/scan-skill.mjs`: the one command Anders may run, `node ~/.claude/tools/skillspector/scan-skill.mjs <name> <research folder>/<name>-skillspector.json`. It does what the guide's PowerShell scan does (tracing off, AI provider keys removed, `scan <zip> --no-llm --format json --fail-on-incomplete`, output redirected to the file), and refuses to run unless the checkout is the pinned commit, the zip is in `skill-quarantine`, the report goes to a research folder and no path has a space.
+- **Anders' guard hook** `project-template/.claude/hooks/anders-guard.mjs`, registered in `anders.md`'s frontmatter, so it runs only for Anders. It blocks every shell command except the scan wrapper (no quotes, pipes, redirects or variables), and every write except an `.md` report in a research folder. If the guard file is missing, the hook blocks everything (fail closed).
+- **Installer:** the `Skills` part also copies the guide and the scan wrapper to `%USERPROFILE%\.claude\tools\skillspector\` (`-Scope Project`: `<project>\.claude\tools\skillspector\`). It never installs SkillSpector. The guard is copied with the `Hooks` part.
+
+### Safety rules (unchanged from the tested setup)
+- Never install SkillSpector with pip, uvx or `uv tool install`. The PyPI name was once squatted by malware (OSV MAL-2026-6561), and the git-URL install ignores the lock file.
+- Never use `--use-shipped-baseline`, `--baseline`, `--transitive` or a URL target. Redirect output, because `--output` does not work on Windows.
+- If antivirus or Windows Application Control blocks it, never disable the security control.
+
+### Not yet tested
+- A **zip target**, a **real third-party skill**, and the **OSV lookup**. Tested so far: the install and version check, and a scan of a harmless dummy skill folder with the network blocked.
+- **`scan-skill.mjs` and Anders' guard hook on Windows.** The guard's allow and block rules were checked with sample tool calls on Linux; the wrapper has not run against a real SkillSpector install. Try the first scan on a skill you already know, and check the JSON by hand.
+
+### Changed
+- `anders.md`: `Bash` added to `tools:` with the guard hook in the frontmatter; "Your tools are limited on purpose" now says her shell runs one command only; new paragraph "Suspicious skill: second check with SkillSpector" (runs the scan only on Cutter's order, never downloads, reads the JSON as untrusted data, reports exit code, completeness, findings and verdict back).
+- `CPT_CUTTER.md` section 9, the crew table and the **Skill search** row: Cutter offers the scan when Anders reports a suspicious skill, and on the user's order downloads the commit to quarantine and orders Anders to scan. He never runs the scan himself and never loosens the guard.
+- `install.ps1` (guide and wrapper copy, help text); `README.md` (crew table, summary, folder list, hooks table, "Second check: SkillSpector", tested vs. draft).
+
+### Upgrading from v0.5.3
+1. Run the installer with `-Update` and the same choices you installed with. It adds the guide, the scan wrapper and the guard hook, and replaces `anders.md` and `CPT_CUTTER.md` (old copies kept as `.bak-<date-time>`). Nothing in your depot changes. If you skip `Hooks`, copy `.claude/hooks/anders-guard.mjs` into the project by hand, or Anders is blocked from all shell commands and writes.
+2. To use the scan, install SkillSpector by hand with the steps in the guide, and check that `git -C $tool rev-parse HEAD` prints the pinned hash.
+3. Restart Claude Code so it loads the changed agent.
+
 ## v0.5.3: memory that is archived, not lost, and decisions read by index, 2026-11-18
 
 `MEMORY.md` is capped at 800 words and the rule was "shorten the oldest Finished lines first", so as a project grew, facts the agents needed to stay on track were trimmed away for good. `DECISIONS.md` has no cap, and agents searched it with a free-text grep, which got slower and less reliable as it grew. v0.5.3 labels every line, archives instead of deleting, and gives both files a short index so agents read the index and open only the entry they need.

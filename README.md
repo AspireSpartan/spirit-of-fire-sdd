@@ -13,12 +13,14 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 | **Alice** | `alice` agent | **Coder** for the hard tasks: builds high-effort tasks, tasks the ODST hand back, and review fixes, and proves each one works | Sonnet |
 | **ODST** (Orbital Drop Shock Troopers) | `odst` agent | **Light Coder**: builds the tasks Jerome marked **low** or **medium** effort, with the same proof rules as Alice. Hands anything harder back to Alice. | Haiku |
 | **Douglas** | `douglas` agent | **Reviewer and Auditor**: reviews finished work in a browser (Playwright), and **audits** an existing module before fixes are planned. Approves or sends it back. | Sonnet |
-| **Professor Anders** | `anders` agent | **Researcher and Skill vetter**: finds facts outside the repo, and finds and vets new skills before anything is installed. Read-only, no shell. | Sonnet |
+| **Professor Anders** | `anders` agent | **Researcher and Skill vetter**: finds facts outside the repo, and finds and vets new skills before anything is installed. Read-only; her shell runs only the SkillSpector scan, on Cutter's order. | Sonnet |
 | **Marines** | Cutter himself, using the `sdd-marine` skill | Small fixes: plan, code and check in one pass | your session model |
 | **Supply depot** | `.agents/` in each project, or a global folder per project and branch | Rules, memory, notebook, **decisions**, policies, specs, tasks: what every unit reads first | |
 | **Armory** | `~/.claude/skills/` | Skills any unit can pick up (debug, architecture, ...) | |
 
 **In one sentence:** you give the order, Cutter decides whether the Marines handle it or the Spartans take it (Jerome plans, the ODST or Alice builds each task by its effort, Douglas reviews), and every job leaves a written record in the supply depot.
+
+**New in v0.6** (see `CHANGELOG.md`): **a second check for suspicious skills with NVIDIA SkillSpector.** SkillSpector is a free command-line scanner (pinned to v2.13.7, commit `c323ad4`, Apache-2.0, run only with `--no-llm`). It is not a skill and not an MCP server, and nothing of it goes into `.claude/`. When Anders' hand vetting finds a skill suspicious, she reports the repository and commit she read. Only on your order, Cutter downloads that same commit into a quarantine folder and orders Anders to scan it. **Anders runs the scan herself** through a shell locked to that one command by a guard hook, reads the JSON report as untrusted data and reports her findings back. The scan can only lower a verdict, never raise it. The installer copies only the guide and the small scan wrapper (`tools/skillspector/`); you install SkillSpector yourself with the pinned steps in the guide. A zip target, a real third-party skill and the OSV lookup are **not yet tested**.
 
 **New in v0.5.3** (see `CHANGELOG.md`): **memory that is archived, not lost, and decisions read by index.** Every line in `MEMORY.md` and every entry in `DECISIONS.md` gets a short label such as `[M-042|auth|TASK-52]` or `D-017|auth|TASK-52`. When `MEMORY.md` reaches 700 of its 800 words, Cutter asks you whether to **archive** older lines (moved unchanged to `.agents/supply/memory-archive/`, still findable by ID), **trim** lines no longer in the current task batch, or both. `MEMORY.md` keeps a one-line-per-file **Archive index**, and `DECISIONS.md` gets a one-line-per-decision **Index**, so agents search the index and open only the entry they need instead of reading whole files. Decisions are never deleted, only marked `superseded by D-n`. Older depots: ask Cutter to "label memory and decisions".
 
@@ -48,7 +50,9 @@ Spirit-of-Fire-SDD/
 ├── user-level/                ← install ONCE for your Windows user; shared by all projects
 │   ├── agents/                    jerome.md, alice.md, odst.md (low/medium tasks), douglas.md (reviews and audits), anders.md (research, skill vetting)
 │   ├── skills/                    sdd-setup, sdd-audit, sdd-plan, sdd-code, sdd-review (+ standard review script, demo tour), sdd-marine, sitrep, find-skills (Anders only)
-│   └── tools/pw-harness/          browser checks: package.json (exact pins), smoke.cjs, HARNESS.md template
+│   └── tools/
+│       ├── pw-harness/            browser checks: package.json (exact pins), smoke.cjs, HARNESS.md template
+│       └── skillspector/          SKILLSPECTOR.md (guide: install SkillSpector by hand) + scan-skill.mjs (the one command Anders may run)
 └── project-template/          ← copy into EACH project
     ├── CLAUDE.md                  short loader: Cutter's orders + RULES and MEMORY from the depot
     ├── .gitignore                 ignores the hooks' per-machine state and settings.local.json
@@ -60,6 +64,7 @@ Spirit-of-Fire-SDD/
     │       ├── session-brief.mjs      session start: branch, depot map, notebook "In progress"/"Next"
     │       ├── depot.mjs              works out where the depot is (project or global, which branch)
     │       ├── branch-guard.mjs       blocks push/merge/PR to branches not on your list
+    │       ├── anders-guard.mjs       Anders only: her shell runs the SkillSpector scan and nothing else
     │       └── notebook-reminder.mjs  offers to write the notebook when context gets full
     └── .agents/                   the supply depot (in the project, or copied to the global folder)
         ├── supply/                RULES.md, MEMORY.md, NOTEBOOK.md, DECISIONS.md, BROWSER_CHECKS.md
@@ -305,6 +310,7 @@ Hooks are small scripts Claude Code runs by itself at certain moments. They work
 |---|---|---|
 | **Session brief** | Every session start (and after a context compaction) | Gives Cutter the branch, the Depot map (global depot), the notebook's "In progress" and "Next", and the next task number, so he opens with a status report. |
 | **Branch guard** | Before any terminal command | **Blocks** `git push`, `git merge`, `git rebase` and `gh pr create` when a target branch isn't in `allowedBranches`. Also always blocks `git push --all` / `--mirror`. The AI is told to stop and explain, and never to edit the list itself. |
+| **Anders guard** (v0.6, in `anders.md`, runs only for Anders) | Before Anders runs a command or writes a file | **Blocks** every shell command except the SkillSpector scan script, and every write except an `.md` report in a research folder. If the guard file is missing, it blocks everything. |
 | **Notebook reminder** | Each time you send a message | When the conversation's context passes `notebookReminderTokens`, Cutter asks you **once** per session: "Context is getting full. Want me to write the notebook now?" He writes it only if you say yes. |
 
 **Choosing `notebookReminderTokens`:** this is a cost setting, not a context-window setting. Every message re-sends the whole conversation, so a long session costs more with every turn. The default, 80,000, asks you to write the notebook and start fresh well before the session gets expensive. Raise it only if you often lose useful context; keep it far below your context window, even with a 1,000,000-token window.
@@ -375,7 +381,7 @@ Because `RULES.md` is yours, an existing project does **not** receive the new ru
 - **The name `CLAUDE.md` must stay.** Claude Code only loads a file with that exact name, so it stays as a tiny loader and the commander's orders live in `.claude/CPT_CUTTER.md`.
 - **Agents folder.** User-level agents must be in `C:\Users\<you>\.claude\agents\`, not inside the skills folder.
 - **The branch guard reads commands, not intentions.** It covers `git push`, `merge`, `rebase` and `gh pr create`, including chained commands (`git add . && git push ...`). It doesn't stop you typing commands yourself in a terminal; it only guards what Claude runs. For full protection, also turn on branch protection in GitHub.
-- **Tested vs. draft.** The hooks and the installer (including `-Update`) were tested up to v0.4.1. In v0.5 the session-brief warnings, the review script and the harness smoke test were run, but the installer's new browser part has not been run on Windows yet: try it once and check its output. The agents and skills are drafts that encode a workflow proven by hand on a real project (see `CHANGELOG.md`); the ODST is new in v0.4.1 and not yet tried on a real project; the v0.5.1 test plan and review lens the v0.5.2 smallest-change rule and the v0.5.3 memory archive and indexes are text changes to the skills and have not been run on a real feature yet; try them on one real feature or audit first, then adjust the skills from what you see.
+- **Tested vs. draft.** The hooks and the installer (including `-Update`) were tested up to v0.4.1. In v0.5 the session-brief warnings, the review script and the harness smoke test were run, but the installer's new browser part has not been run on Windows yet: try it once and check its output. The agents and skills are drafts that encode a workflow proven by hand on a real project (see `CHANGELOG.md`); the ODST is new in v0.4.1 and not yet tried on a real project; the v0.5.1 test plan and review lens the v0.5.2 smallest-change rule and the v0.5.3 memory archive and indexes, and the v0.6 SkillSpector workflow (see its own test status in the guide), are text changes to the skills and have not been run on a real feature yet; try them on one real feature or audit first, then adjust the skills from what you see.
 - **Gated mode needs you to answer.** In gated mode nothing moves to the next stage until you say go; that is the point, but it means a long chain takes several messages from you. Switch to `auto` if you prefer fewer stops.
 
 ---
@@ -401,7 +407,19 @@ To see the effect, run `/context` at the start of a session and check `/usage` b
 **Why not install Ponytail as its own skill?** It would load on every coding task next to `sdd-code`, with its own levels, session mode and test rule, and the test rule would overlap the task's **Tests to write**. v0.5.2 takes only its decision ladder (task, codebase, standard library, installed package, least code) and its "never cut" list into `sdd-code` step 3. Ponytail's own benchmark reports fewer tokens and lower cost on Claude Code; those figures are the author's, not checked here.
 
 Outside skills run with your permissions, so they are treated like code from a stranger:
-- **Anders** searches (`find-skills`, which only searches) and vets each candidate: source and commit, license, cost (anything that can bill you is rejected), commands and network calls, `allowed-tools` lines (they skip permission prompts), `` !` `` lines (they run a command when the skill loads), injection, and token cost. She has no shell, so a hostile skill cannot make her run anything.
+- **Anders** searches (`find-skills`, which only searches) and vets each candidate: source and commit, license, cost (anything that can bill you is rejected), commands and network calls, `allowed-tools` lines (they skip permission prompts), `` !` `` lines (they run a command when the skill loads), injection, and token cost. Her shell is locked to the SkillSpector scan script (v0.6), so a hostile skill cannot make her run anything else.
 - **You approve** each skill by name and commit hash. Anders' verdict is advice.
 - **Cutter installs** it, and removes `allowed-tools` and auto-run lines unless you approved them.
 - `RULES.md`, `DECISIONS.md` and the policies always win over a skill.
+
+### Second check: SkillSpector (v0.6)
+
+When a candidate looks suspicious after the hand vetting, a scan with **NVIDIA SkillSpector** can add evidence. The full guide, with your install and scan commands, is `user-level/tools/skillspector/SKILLSPECTOR.md` (installed to `~/.claude/tools/skillspector/`, or the project's `.claude/tools/skillspector/` for a project-only install).
+- **What it is:** a Python command-line scanner for agent skills ([NVIDIA/SkillSpector](https://github.com/NVIDIA/SkillSpector), Apache-2.0), pinned to v2.13.7, commit `c323ad4c43e3c8f2de051572cc25b2711d11e648`. It is free only with `--no-llm`. It is not a skill and not an MCP server, and it lives in `%LOCALAPPDATA%\Tools\SkillSpector`, outside every project and outside `.claude/`.
+- **Install it by hand** with the guide's steps (git clone, detached checkout of the pinned commit, `uv sync --frozen`). **Never** use pip, uvx or `uv tool install`: the PyPI name was once squatted by malware (OSV MAL-2026-6561), and the git-URL install ignores the lock file. The installer does not install it.
+- **Who does what:** you order Cutter. Anders vets by hand first and, if the skill looks suspicious, reports the repository and commit she read. Only on your order, Cutter downloads that same commit to `%USERPROFILE%\skill-quarantine\<name>.zip` and orders Anders to scan it. **Anders runs the scan** (`node ~/.claude/tools/skillspector/scan-skill.mjs <name> <research folder>/<name>-skillspector.json`, no spaces in any path), reads the JSON as untrusted data (checking `execution_successful` and `is_complete` first; a failed or incomplete scan means "not scanned") and reports her findings back to Cutter, who tells you. Cutter never runs the scan.
+- **Anders' shell is locked down.** Anders reads skills that may be hostile, so her shell is limited to that one command by a guard hook in `anders.md` (`.claude/hooks/anders-guard.mjs`): every other command, any quote, pipe, redirect or variable, and any write except an `.md` report in a research folder is blocked. If the guard file is missing (for example with `-Skip Hooks`), Anders is blocked from all shell commands and writes. `scan-skill.mjs` refuses to run unless SkillSpector is the pinned commit, and always passes `--no-llm`.
+- **What the result means:** exit code 0 means no gate fired, not "safe". The scan can only lower a verdict, never raise it, and you still approve every install by name and commit hash.
+- **Data that leaves the machine:** the scanned skill's dependency names and versions go to OSV.dev. With `--no-llm`, file contents are not meant to be sent to an AI provider.
+- **Limits:** it scans skills, not ordinary npm, Composer or PyPI libraries. Detection of secret theft is partial, obfuscated code can score as safe, and without the AI stage malicious plain-language instructions are a weak spot. If antivirus or Windows Application Control blocks it, never disable the security control.
+- **Test status:** the install and version check passed, and a scan of a harmless dummy skill folder completed with the network blocked. **Not yet tested:** a zip target, a real third-party skill, the OSV lookup, and (new in v0.6) `scan-skill.mjs` and Anders' guard hook on Windows.
