@@ -24,8 +24,8 @@
 
   Skipping parts (-Skip), for when you already have your own setup for something:
     Agents     the Spartans and the ODST (agent files)
-    Skills     the armory skills, and the SkillSpector guide (tools\skillspector\SKILLSPECTOR.md; the
-               guide only: you install SkillSpector itself by hand, see the guide)
+    Skills     the armory skills, and the SkillSpector guide and scan wrapper (tools\skillspector\:
+               SKILLSPECTOR.md, scan-skill.mjs). You install SkillSpector itself by hand, see the guide.
     Commander  .claude\CPT_CUTTER.md and the CLAUDE.md loader lines (they are shown for you to add by hand)
     Hooks      .claude\settings.json and .claude\hooks\ (session brief, branch guard, notebook reminder, depot map)
     Depot      the supply depot template (.agents\ or the global depot folder)
@@ -686,9 +686,9 @@ if ($copySkills) {
   Copy-Tree (Join-Path $here 'user-level\skills') $skillsDir $false @()
 }
 if ($copySkills) {
-  # Guide only: SkillSpector itself is installed by hand, outside .claude (see the guide).
+  # Guide and scan wrapper only: SkillSpector itself is installed by hand, outside .claude (see the guide).
   $guideDir = Join-Path (Split-Path -Parent $skillsDir) 'tools\skillspector'
-  Write-Host "`n== SkillSpector guide -> $guideDir" -ForegroundColor Cyan
+  Write-Host "`n== SkillSpector guide and scan wrapper -> $guideDir" -ForegroundColor Cyan
   Copy-Tree (Join-Path $here 'user-level\tools\skillspector') $guideDir $false @()
 }
 
