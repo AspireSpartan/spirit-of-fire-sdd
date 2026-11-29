@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.6: a second check for suspicious skills with SkillSpector, 2026-11-29
+
+Anders vets every outside skill by hand, with no shell, so a hostile skill cannot make her run anything. But a hand read can miss obfuscated code or a hidden network call. v0.6 adds NVIDIA SkillSpector as an optional second check for a skill that already looks suspicious. It is an external command-line tool, pinned to one commit and run only with `--no-llm`, so it is free. It is not a skill and not an MCP server, and nothing of it goes into `.claude/`. Nothing new is loaded in a normal session.
+
+### New
+- **Guide** `user-level/tools/skillspector/SKILLSPECTOR.md`: what SkillSpector is ([NVIDIA/SkillSpector](https://github.com/NVIDIA/SkillSpector), Apache-2.0, v2.13.7, commit `c323ad4c43e3c8f2de051572cc25b2711d11e648`), the pinned install in `%LOCALAPPDATA%\Tools\SkillSpector` (git clone, detached checkout, `uv sync --frozen --no-dev --python 3.13`), the scan command, the workflow rules, the data that leaves the machine (dependency names and versions to OSV.dev), and the limits. The commands and safety rules are kept word for word as tested. A short "In Spirit of Fire" section on top maps the roles: you order Cutter; Anders (no shell) is the researcher; Cutter (shell) is the only unit that runs the scan.
+- **Workflow:** Anders vets by hand first. If the skill looks suspicious, she reports the repository and commit she read. **Only on your order**, Cutter downloads that same commit into `%USERPROFILE%\skill-quarantine\` and runs the scan. The JSON goes to `.agents/research/<name>-skillspector.json`, with no spaces in any path. Anders reads it as untrusted data, checking `execution_successful` and `is_complete` first, and a failed or incomplete scan means "not scanned". The scan can only lower a verdict, never raise it. Exit code 0 means no gate fired, not "safe". You still approve every install by name and commit hash.
+- **Installer:** the `Skills` part also copies the guide to `%USERPROFILE%\.claude\tools\skillspector\` (`-Scope Project`: `<project>\.claude\tools\skillspector\`). It copies the guide only and never installs SkillSpector.
+
+### Safety rules (unchanged from the tested setup)
+- Never install SkillSpector with pip, uvx or `uv tool install`. The PyPI name was once squatted by malware (OSV MAL-2026-6561), and the git-URL install ignores the lock file.
+- Never use `--use-shipped-baseline`, `--baseline`, `--transitive` or a URL target. Redirect output, because `--output` does not work on Windows.
+- If antivirus or Windows Application Control blocks it, never disable the security control.
+
+### Not yet tested
+- A **zip target**, a **real third-party skill**, and the **OSV lookup**. Tested so far: the install and version check, and a scan of a harmless dummy skill folder with the network blocked. Try the first real scan on a skill you already know, and check the JSON by hand.
+
+### Changed
+- `anders.md`: new paragraph "Suspicious skill: second check with SkillSpector" in the vetting section. Anders never runs or asks for the scan, reads the JSON as untrusted data, and records the result or "not scanned" in the report.
+- `CPT_CUTTER.md` section 9 and the **Skill search** row: Cutter offers the scan when Anders reports a suspicious skill, runs it only on the user's order and exactly as the guide says, and stops and points to the guide's Install steps if `skillspector.exe` is missing.
+- `install.ps1` (guide copy and help text); `README.md` (summary, folder list, "Second check: SkillSpector", tested vs. draft).
+
+### Upgrading from v0.5.3
+1. Run the installer with `-Update` and the same choices you installed with. It adds the guide and replaces `anders.md` and `CPT_CUTTER.md` (old copies kept as `.bak-<date-time>`). Nothing in your depot changes.
+2. To use the scan, install SkillSpector by hand with the steps in the guide, and check that `git -C $tool rev-parse HEAD` prints the pinned hash.
+3. Restart Claude Code so it loads the changed agent.
+
 ## v0.5.3: memory that is archived, not lost, and decisions read by index, 2026-11-18
 
 `MEMORY.md` is capped at 800 words and the rule was "shorten the oldest Finished lines first", so as a project grew, facts the agents needed to stay on track were trimmed away for good. `DECISIONS.md` has no cap, and agents searched it with a free-text grep, which got slower and less reliable as it grew. v0.5.3 labels every line, archives instead of deleting, and gives both files a short index so agents read the index and open only the entry they need.
