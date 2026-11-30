@@ -1,6 +1,6 @@
 # System docs: index
 
-The living description of the app: what it is for, its rules, how it is built, how users move through it, how it looks, and its data. **Isabel** (the ship's AI) keeps it up to date after each approved task, and records every design question the user has answered as **settled**. Only Isabel writes these files; every other unit reads them.
+The living description of the app: what it is for, its rules, how it is built, how users move through it, how it looks, and its data. **Isabel** (the ship's AI) and the `sof archive` script keep it up to date after each approved task (the script writes the Doc deltas of each full-mode task; Isabel handles conflicts), and every design question the user has answered is recorded as **settled**. Only Isabel and `sof archive` write these files; every other unit reads them.
 
 **Do not read the system docs whole.** Grep this Index for the area (`|auth|`) or a word, then open only the section you need by ID in its file (search for `## S-014|` or `## Q-007|` and read to the next `## `). Search as plain text, since `|` is special in a regex. Read the whole Index only when the area is unclear.
 

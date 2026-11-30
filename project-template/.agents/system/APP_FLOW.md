@@ -1,6 +1,6 @@
 # App flow
 
-Holds how each role moves through the app: entry points, screens, steps, and what happens on success and on error. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|flow|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel writes it.
+Holds how each role moves through the app: entry points, screens, steps, and what happens on success and on error. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|flow|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel and `sof archive` write it.
 
 Typical sections: Flow: <role> <goal> (one section per flow, steps numbered).
 

@@ -1,6 +1,6 @@
 # Business logic
 
-Holds the rules the app enforces: statuses and transitions, calculations, permissions, limits and validations. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|logic|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel writes it.
+Holds the rules the app enforces: statuses and transitions, calculations, permissions, limits and validations. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|logic|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel and `sof archive` write it.
 
 Typical sections: Statuses: <entity> / Permissions: <role> / Calculation: <name> / Limits and validations.
 

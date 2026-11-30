@@ -53,6 +53,7 @@ Be lazy about the solution, never about the change: finish every caller, test an
 ## 5. Record and hand off
 - Fill **Result** in the task file, starting with `Built by: Alice` or `Built by: ODST`, at most about 40 lines: commands and counts, the failing-first run, one line per mutation check, what was verified, **what was not verified and why**. Long evidence (matrices, full tables) goes in `.agents/tasks/evidence/TASK-N.md`, linked from Result, so later readers open it only when they need it.
 - Update `MEMORY.md`: one line of at most about 20 words for the task under its feature in **Open work** (`TASK-N short name: status`). Details stay in the task file. Respect the word cap in RULES.md. If `MEMORY.md` is at 700 words or more, do not trim or move anything: report `MEMORY.md at <n>/800 words`; Cutter asks the user.
+- **Doc deltas** (full-mode tasks): if what you built differs from the task's **Doc deltas** block (a rule, a field, a flow step changed on the way), edit the block so it says what was built, and say so in Result. Then run `node .claude/hooks/sof.mjs validate TASK-N` and fix any `error:` line.
 - Move the task file to `.agents/tasks/requires-review/`.
 - **Do not commit, push, or port** unless the user said so (RULES.md "Ship only on the user's word").
 - Report to Cutter: files changed, results, open boxes, and what Douglas should look at closely (risky spots, protected areas touched, anything only checkable in a browser). End with **"The work is ready for review."**; in gated mode Cutter stops there so the user can start the review.

@@ -83,9 +83,9 @@ $utf8 = New-Object System.Text.UTF8Encoding $false
 # Parts the user can skip, in the order the interactive question lists them.
 $partInfo = [ordered]@{
   'Agents'    = 'Crew                    agent files (jerome, alice, odst, douglas, anders, isabel, bridge-crew, marines, pelican)'
-  'Skills'    = 'Armory skills           sdd-plan, sdd-code, sdd-review, sitrep, ...'
+  'Skills'    = 'Armory skills           sof, sdd-plan, sdd-code, sdd-review, sitrep, ...'
   'Commander' = 'Commander               .claude\CPT_CUTTER.md + the CLAUDE.md loader lines'
-  'Hooks'     = 'Hooks                   .claude\settings.json + .claude\hooks\ (session brief, branch guard, notebook and docs reminders)'
+  'Hooks'     = 'Hooks                   .claude\settings.json + .claude\hooks\ (session brief, branch guard, reminders, sof script)'
   'Depot'     = 'Supply depot            rules, memory, notebook, specs, tasks template'
   'GitIgnore' = '.gitignore              the template file and the lines added to it'
 }

@@ -1,6 +1,6 @@
 # Product requirements
 
-Holds the problem, users and roles, goals, features and their scope, what is out of scope. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|prd|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel writes it.
+Holds the problem, users and roles, goals, features and their scope, what is out of scope. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|prd|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel and `sof archive` write it.
 
 Typical sections: Problem and users / Roles / Goals / Feature: <name> (one section per feature) / Out of scope.
 

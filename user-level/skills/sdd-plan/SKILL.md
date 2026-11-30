@@ -65,9 +65,13 @@ Folder: `.agents/tasks/`, named `TASK-<N>_<short-name>.md`, numbered in executio
 
 Every task lists its **Tests to write** (its rows from the test plan: level and cases, 1 to 5 lines), and carries, as acceptance boxes (see `templates/task.md`): a **ripple check** when it changes shared state, **reproduce first** for a bug (the failing test, recorded), and a **mutation check** (undo the fix, a test fails, restore). Do **not** write a review task: for a feature of 3 or more tasks Cutter sends Douglas once, at the end, for the independent review over the whole diff (RULES.md "Independent review").
 
+**Doc deltas (full mode).** Fill each task's **Doc deltas** block (format in `templates/task.md`): what the task changes in the system docs, as `ADDED`, `MODIFIED`, `REMOVED` and `SETTLED` blocks with `WHEN`/`THEN` scenarios for prd, logic and flow sections, or `none`. Grep the `SYSTEM.md` Index for the area first: change an existing section (`MODIFIED S-n`, base = the last task on its `Changed:` line, `seed` if none) instead of adding a second one on the same topic. Every answer the user gave under **Answers** that this task carries becomes a `SETTLED` line. After approval, `sof archive` applies these blocks with no agent; Isabel only handles the conflicts. Keep each body to the section's current truth (about 300 words), not the story of the change.
+
 **Name the code, not only the file.** In each task's **Files touched** and Context, point at the symbols or line ranges the Coder needs (`RTWOController.php: store(), annexes()`, `RTWOFiling.jsx: lines 420-610, <AnnexList>`), so a large file is read by range, not whole, and not again on every fix round.
 
 ## 6. Update memory and report
+
+Run `node .claude/hooks/sof.mjs validate TASK-a TASK-b ...` on the tasks you wrote and fix every `error:` line before you report (it checks the headings, the effort, the acceptance boxes and the Doc deltas format). It costs no tokens beyond its output.
 
 Update `Highest TASK number` and add one labeled line for the feature under **Open work** in `MEMORY.md` (`[M-n|area|TASK-a..b]`, next ID from `Last IDs`; respect its word cap and the 700-word ask, see the rules there). Then report to Cutter in at most about 15 lines: files written, open questions, **the business choices you made as defaults** (so the user can confirm them), task list with suggested effort. End your report with **"Done planning."** In gated mode Cutter now stops and waits for the user's go before the Coder starts.
 

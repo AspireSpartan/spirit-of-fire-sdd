@@ -39,3 +39,11 @@ Spirit of Fire SDD is MIT licensed (see `LICENSE`). It includes or adapts the fo
   - `user-level/agents/marines.md`: the debugger's working order (reproduce, observed versus expected, the cheapest experiment first, the smallest fix). Left out: the tool list, examples, hypothesis tables and knowledge-transfer parts.
   - `user-level/agents/pelican.md`: the code reviewer's diff-first reading, the changed-lines checklist (security, error handling, tests, performance) and a one-line finding format with severity. Left out: the language-specific sections, automated dependency audits, design-pattern and quality lists, and the merge recommendation.
 - Each agent file carries a comment under its front matter naming the source. No other files from that repository are included.
+
+## Fission-AI/OpenSpec: ideas only (v0.7)
+- Source: https://github.com/Fission-AI/OpenSpec (https://openspec.dev). License: MIT.
+- **No code or text was copied.** Four ideas were reimplemented in Spirit of Fire's own words and code:
+  - the propose / apply / archive workflow with an explore step before it (`user-level/skills/sof/SKILL.md`, `CPT_CUTTER.md` section 0);
+  - spec deltas as ADDED / MODIFIED / REMOVED requirements with WHEN / THEN scenarios (the **Doc deltas** block in `user-level/skills/sdd-plan/templates/task.md`; SETTLED is Spirit of Fire's own);
+  - a small CLI that validates change files and merges deltas into the living specs on archive (`project-template/.claude/hooks/sof.mjs`, written from scratch for Spirit of Fire's system docs).
+- Because nothing was copied, no license file is included; this entry is an acknowledgement.
