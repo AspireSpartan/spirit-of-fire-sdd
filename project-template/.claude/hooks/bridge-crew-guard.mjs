@@ -1,16 +1,16 @@
-// Spirit of Fire: Serina's guard (PreToolUse hook in serina.md, runs only for Serina).
-// Serina measures usage, so she must stay cheap and must not change anything:
-//   - her shell runs one script only: node <project>/.claude/hooks/usage-report.mjs [options]
+// Spirit of Fire: the Bridge Crew's guard (PreToolUse hook in bridge-crew.md, runs only for the Bridge Crew).
+// The Bridge Crew measure usage, so they must stay cheap and must not change anything:
+//   - their shell runs one script only: node <project>/.claude/hooks/usage-report.mjs [options]
 //     (no pipes, redirects, chaining or variables; only the options the report understands);
-//   - she may write only findings.md inside a usage report folder (<depot>/usage/<run>/findings.md);
-//   - she may not Read the raw session logs (*.jsonl): they are large, and the script already read them.
-// Exit 2 = block (the reason on stderr is shown to Serina). Exit 0 = allow.
-// If this file is missing, the hook command in serina.md ends in "|| exit 2", so it blocks.
+//   - they may write only findings.md inside a usage report folder (<depot>/usage/<run>/findings.md);
+//   - they may not Read the raw session logs (*.jsonl): they are large, and the script already read them.
+// Exit 2 = block (the reason on stderr is shown to the Bridge Crew). Exit 0 = allow.
+// If this file is missing, the hook command in bridge-crew.md ends in "|| exit 2", so it blocks.
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const block = (msg) => { console.error(`Serina guard: ${msg}`); process.exit(2); };
+const block = (msg) => { console.error(`Bridge Crew guard: ${msg}`); process.exit(2); };
 let input;
 try { input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { block('could not read the tool call'); }
 const tool = input?.tool_name || '';

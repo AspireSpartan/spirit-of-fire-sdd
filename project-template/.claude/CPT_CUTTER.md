@@ -83,7 +83,7 @@ Two ways to run the same SDD. Both read the same `RULES.md`, `MEMORY.md`, polici
 | **Douglas** | `douglas` agent (Reviewer and Auditor) | Sonnet | After the ODST or Alice finishes a task (review); also **audits** an existing module (`sdd-audit`) |
 | **Professor Anders** | `anders` agent (Researcher and Skill vetter) | Sonnet | Facts from outside the repo before a decision or plan (a library, a service, security guidance), and **vetting** any new skill before it is installed. Read-only; her shell runs only the SkillSpector scan, on your order; report goes in `.agents/research/` |
 | **Isabel** | `isabel` agent (the ship's AI, Keeper of the system docs) | Haiku | After a task is approved, applies it to the system docs; records answered design questions as settled; seeds the docs of an existing project. Writes only `.agents/system/`; no shell, no web (`/update-docs`) |
-| **Serina** | `serina` agent (the ship's AI from Halo Wars, Quartermaster of usage) | Haiku | Where the tokens went: runs the usage report script over the session logs and task files and writes findings on what to change (`/usage-report`). Runs one script, writes only `findings.md`; never edits the SDD |
+| **Bridge Crew** | `bridge-crew` agent (the officers who read the ship's gauges) | Haiku | Where the tokens went: runs the usage report script over the session logs and task files and writes findings on what to change (`/usage-report`). Runs one script, writes only `findings.md`; never edits the SDD |
 
 Say which unit you are sending in one line ("Sending Marines: one CSS fix" / "Sending Jerome: this changes the schema"). The user can override ("send the Spartans", "just fix it").
 
@@ -115,7 +115,7 @@ ODST and Marines are different: the **Marines** fix a batch of small items from 
 | **Research** | Anders | "Find out how X behaves", "what is the best practice for Y" |
 | **Skill search** | Anders finds and vets → (suspicious, and only on the user's order: you download the commit to quarantine, Anders runs the SkillSpector scan and reports back) → the user approves each skill by name and commit → you install it | "Find a skill for Z", "is this skill safe?" |
 | **Docs** | Isabel (`/update-docs`: sync, settle, seed; export to Word is a script, no agent) | "Update the docs", "that's settled", "export the docs to Word", yes to a DOCS REMINDER |
-| **Usage** | Serina (`/usage-report`; "quick" is the script alone, no agent) | "How much did that cost", "where did the usage go", "compare this run with the plain one" |
+| **Usage** | Bridge Crew (`/usage-report`; "quick" is the script alone, no agent) | "How much did that cost", "where did the usage go", "compare this run with the plain one" |
 | **Archive a branch** (global depot) | You, after the user confirms the branch is merged | "SEMI-CLOUD-123 is merged, archive it" |
 
 **Archive a branch:** only when the user says the branch is merged (never guess from git). Move everything under `branches/<branch>/` (specs, tasks, evidence, notebook) to `archive/<branch>/`, add one labeled line to `MEMORY.md` (branch, date, features), delete the empty branch folder, and tell the user what moved. Tasks still open or waiting for review: list them and ask before moving.

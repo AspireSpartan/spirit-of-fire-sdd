@@ -6,7 +6,7 @@
 //   <depot>/usage/<date>-<label>/report.html   the report (open in a browser; "Save as PDF" button)
 //   <depot>/usage/<date>-<label>/usage.xlsx    the same tables in Excel
 //   <depot>/usage/<date>-<label>/missions.csv, items.csv, tasks.csv
-//   <depot>/usage/<date>-<label>/summary.json  compact numbers (the only file Serina reads; items.json has every item)
+//   <depot>/usage/<date>-<label>/summary.json  compact numbers (the only file the Bridge Crew read; items.json has every item)
 //   <depot>/usage/<date>-<label>/report.pdf    with --pdf, when the Playwright harness is installed
 //
 // Usage:
@@ -431,7 +431,7 @@ function weighted(byType, model) {
 }
 
 // ---------------------------------------------------------------- names, missions, tasks
-const NICE = { jerome: 'Jerome', alice: 'Alice', odst: 'ODST', douglas: 'Douglas', anders: 'Anders', isabel: 'Isabel', serina: 'Serina', marines: 'Marines', pelican: 'Pelican', explore: 'Explore', 'general-purpose': 'General purpose', plan: 'Plan' };
+const NICE = { jerome: 'Jerome', alice: 'Alice', odst: 'ODST', douglas: 'Douglas', anders: 'Anders', isabel: 'Isabel', 'bridge-crew': 'Bridge Crew', serina: 'Bridge Crew', marines: 'Marines', pelican: 'Pelican', explore: 'Explore', 'general-purpose': 'General purpose', plan: 'Plan' };
 const nice = (t) => NICE[String(t).toLowerCase()] || String(t).replace(/(^|[-_\s])(\w)/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase());
 const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 300);
 
@@ -453,7 +453,7 @@ function nameRuns(runs) {
       byPrompt.get(`${r.sessionId}|${norm(r.firstPrompt)}`) || byPrompt.get(`*|${norm(r.firstPrompt)}`);
     if (call) { r.agent = nice(call.type); r.mission = call.description || ''; }
     else {
-      const m = r.firstPrompt.match(/\b(Jerome|Alice|ODST|Douglas|Anders|Isabel|Serina|Marines|Pelican)\b/i);
+      const m = r.firstPrompt.match(/\b(Jerome|Alice|ODST|Douglas|Anders|Isabel|Bridge Crew|Serina|Marines|Pelican)\b/i);
       r.agent = m ? nice(m[1]) : 'Subagent';
       r.mission = '';
     }
@@ -560,7 +560,7 @@ function summarize({ runs, tasks, depot, logDirs: dirs }) {
     }
     for (const it of r.items) allItems.push({ ...it, agent: r.agent, task: r.task, session: r.sessionId.slice(0, 8) });
   }
-  const agentOrder = ['Cutter', 'Marines', 'Pelican', 'Jerome', 'ODST', 'Alice', 'Douglas', 'Anders', 'Isabel', 'Serina'];
+  const agentOrder = ['Cutter', 'Marines', 'Pelican', 'Jerome', 'ODST', 'Alice', 'Douglas', 'Anders', 'Isabel', 'Bridge Crew'];
   const agentRows = [...agents.values()]
     .map((a) => ({ ...a, models: [...a.models].join(', '), share: pct(a.processed, total.processed), avgStartup: a.runs ? a.startup / a.runs : 0 }))
     .sort((x, y) => {
@@ -771,7 +771,7 @@ function html(s, findingsMd) {
       <h3>By kind of work</h3>${cmpRows(cmp.categories)}
     </section>` : '';
 
-  const findings = findingsMd ? mdToHtml(findingsMd) : '<p class="empty">No findings written yet. Ask Cutter to run <code>/usage-report</code> and Serina will add them here.</p>';
+  const findings = findingsMd ? mdToHtml(findingsMd) : '<p class="empty">No findings written yet. Ask Cutter to run <code>/usage-report</code> and the Bridge Crew will add them here.</p>';
   const scope = [
     s.filters.last ? 'the latest session' : s.filters.sessions.length ? `sessions ${s.filters.sessions.join(', ')}` : 'every session',
     s.filters.since || s.filters.until ? `from ${s.filters.since || 'the start'} to ${s.filters.until || 'today'}` : '',
