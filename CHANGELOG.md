@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.6.3: usage reports, kept by Serina, 2026-11-30
+
+The SDD promised to keep usage low (v0.3), but nothing measured it. Claude Code already logs every model call with its tokens; v0.6.3 reads those logs and shows where the usage went, per unit, mission, model, and file or command, so the SDD can be tested on real work and improved with evidence instead of guesses.
+
+### New
+- **Script** `project-template/.claude/hooks/usage-report.mjs` (no packages): reads `~/.claude/projects/<project>/` (main sessions, subagent logs, and older inline sidechains), names each run by the Task call that started it, joins runs to `TASK-N` files in the depot, and writes `<depot>/usage/<date>-<label>/` with `report.html`, `usage.xlsx`, `missions.csv`, `items.csv`, `tasks.csv`, `summary.json` and `items.json`. `--pdf` prints the report through the browser-check harness. Options: `--last`, `--session`, `--since`, `--until`, `--label`, `--baseline`, `--project`, `--render`, `--top`.
+- **Attribution method:** totals are exact (from each call's `usage` record). Cost per file or command is estimated: the growth of the context between two calls is split over the tool results that arrived in between, by size, and each is charged for every later call that re-sent it. Context drops (compaction) start a new segment. The report shows how many tokens were traced.
+- **Serina** `user-level/agents/serina.md`, the Spirit of Fire's AI (Halo Wars). Haiku, effort low. Runs the script, reads only `summary.json`, writes `findings.md` (the biggest sinks and which SDD file to change, with the check that must not get weaker), and re-renders the report.
+- **Serina's guard** `project-template/.claude/hooks/serina-guard.mjs`: allows only `node .claude/hooks/usage-report.mjs` with its known options (no pipes, chaining, variables or `--out`), only writes to `findings.md` in a usage folder, and blocks reading `*.jsonl` logs. Fails closed if the file is missing.
+- **Command** `/usage-report` (skill `user-level/skills/usage-report/`), run by Cutter: `last` (default), `all`, `since`, `session`, `label`, `compare`, `pdf`, `quick`, and the steps for an A/B benchmark against plain Claude Code or another SDD version.
+- **Settings** (optional) `.claude/usage-report.json`: `weights` for weighted units and `modelWeights` per model.
+
+### Changed
+- `CPT_CUTTER.md`: Serina in the crew table and a **Usage** mission (two table rows).
+- `README.md`: crew table, v0.6.3 summary, folder tree, daily use, hooks table, a **Usage reports (Serina)** section.
+- `project-template/.gitignore`: `.agents/usage/`.
+
+### Not yet tested
+- Tested on Linux with generated logs in Claude Code's JSONL format (streamed messages split over several lines, subagent files with `agentId`, an inline sidechain without one), a generated depot, the A/B comparison, the Excel file (opened with openpyxl, formulas recalculated in LibreOffice, 0 errors), the PDF (Chromium), and the guard's allow and block rules. **Not yet run on real Claude Code logs or on Windows.** Claude Code's log format is not a documented interface and can change between versions: if a report shows mostly "Subagent" runs, or a low traced share, send the first lines of one log file with the bug report.
+
+### Upgrading from v0.6.2
+1. Run the installer with `-Update` and the same choices you installed with. It adds `serina.md`, the `usage-report` skill and the two new hooks, and replaces `CPT_CUTTER.md` (old copy kept as `.bak-<date-time>`).
+2. Add `.agents/usage/` to your `.gitignore` (the installer keeps yours).
+3. Restart Claude Code so it loads Serina, finish a mission, then type `/usage-report`.
+
 ## v0.6.2: living system docs, kept by Isabel, 2026-11-30
 
 Specs and tasks describe a change at the moment it was planned and are not updated afterwards. `MEMORY.md` is capped at 800 words and gets trimmed. `DECISIONS.md` only records "leave it" choices and known limits, and `NOTEBOOK.md` is written only when you ask. So nothing held **how the app works now**, and agents asked questions you had already answered. v0.6.2 adds a living, indexed set of system docs, a new agent who keeps them, and a rule that every unit checks them before asking you anything.

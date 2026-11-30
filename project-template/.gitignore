@@ -6,3 +6,5 @@
 .agents/system/export/
 # Per-machine Claude Code settings (the installer puts the global depot's folder here)
 .claude/settings.local.json
+# Usage reports (paths and shortened commands from your session logs; remove this line to commit them)
+.agents/usage/
