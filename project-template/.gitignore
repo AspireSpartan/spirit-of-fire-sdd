@@ -2,5 +2,7 @@
 .claude/.state/
 # Browser-check evidence (screenshots and run.log, per task)
 .agents/evidence/
+# Word copies of the system docs (rebuilt by .claude/hooks/system-docx.mjs; the .md files are the source)
+.agents/system/export/
 # Per-machine Claude Code settings (the installer puts the global depot's folder here)
 .claude/settings.local.json

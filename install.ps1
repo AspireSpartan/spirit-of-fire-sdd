@@ -18,7 +18,7 @@
     Project         <project>\.agents\, committed with the code (the v0.3 layout)
     ProjectIgnored  <project>\.agents\, but listed in .gitignore so it is never committed
     Global          %USERPROFILE%\.claude\spirit-of-fire\<owner-repo>\, outside the repository:
-                      RULES, MEMORY, DECISIONS, policies\, research\, archive\  shared by all branches
+                      RULES, MEMORY, DECISIONS, policies\, system\, research\, archive\  shared by all branches
                       branches\<branch>\NOTEBOOK.md, specs\, tasks\               one set per branch
                     An existing <project>\.agents\ is COPIED in (never moved or overwritten).
 
@@ -27,7 +27,8 @@
     Skills     the armory skills, and the SkillSpector guide and scan wrapper (tools\skillspector\:
                SKILLSPECTOR.md, scan-skill.mjs). You install SkillSpector itself by hand, see the guide.
     Commander  .claude\CPT_CUTTER.md and the CLAUDE.md loader lines (they are shown for you to add by hand)
-    Hooks      .claude\settings.json and .claude\hooks\ (session brief, branch guard, notebook reminder, depot map)
+    Hooks      .claude\settings.json and .claude\hooks\ (session brief, branch guard, notebook and docs reminders, depot map,
+               Anders' and Isabel's guards, system docs export)
     Depot      the supply depot template (.agents\ or the global depot folder)
     GitIgnore  the .gitignore file and the lines the installer adds to it
     Browser    browser checks: the pinned Playwright harness in %USERPROFILE%\.claude\tools\pw-harness
@@ -81,10 +82,10 @@ $utf8 = New-Object System.Text.UTF8Encoding $false
 
 # Parts the user can skip, in the order the interactive question lists them.
 $partInfo = [ordered]@{
-  'Agents'    = 'Spartans and ODST       agent files (jerome, alice, odst, douglas, anders)'
+  'Agents'    = 'Spartans and ODST       agent files (jerome, alice, odst, douglas, anders, isabel)'
   'Skills'    = 'Armory skills           sdd-plan, sdd-code, sdd-review, sitrep, ...'
   'Commander' = 'Commander               .claude\CPT_CUTTER.md + the CLAUDE.md loader lines'
-  'Hooks'     = 'Hooks                   .claude\settings.json + .claude\hooks\ (session brief, branch guard, notebook reminder)'
+  'Hooks'     = 'Hooks                   .claude\settings.json + .claude\hooks\ (session brief, branch guard, notebook and docs reminders)'
   'Depot'     = 'Supply depot            rules, memory, notebook, specs, tasks template'
   'GitIgnore' = '.gitignore              the template file and the lines added to it'
 }
@@ -99,6 +100,7 @@ $keepPatterns = @(
   '.gitignore',
   '.agents\supply\*',
   '.agents\policies\*',
+  '.agents\system\*',
   '.claude\spirit-of-fire.json'
 )
 
@@ -153,6 +155,8 @@ function Get-DepotTarget([string]$relative, [string]$base, [string]$branchDir) {
   if ($r -match '^supply\\(.+)$') { return Join-Path $base $Matches[1] }
   if ($r -match '^policies\\(.+)$') { return Join-Path $base "policies\$($Matches[1])" }
   if ($r -match '^research\\(.+)$') { return Join-Path $base "research\$($Matches[1])" }
+  if ($r -match '^system\\export\\') { return $null }
+  if ($r -match '^system\\(.+)$') { return Join-Path $base "system\$($Matches[1])" }
   if ($r -match '^tasks\\archive\\(.+)$') { return Join-Path $base "archive\$($Matches[1])" }
   if ($r -match '^specs\\(.+)$') { return Join-Path $branchDir "specs\$($Matches[1])" }
   if ($r -match '^tasks\\(.+)$') { return Join-Path $branchDir "tasks\$($Matches[1])" }
@@ -727,7 +731,7 @@ if ($projectFull) {
   $ignoreLines = @()
   if ($Depot -eq 'Global') { $ignoreLines += '.claude/settings.local.json' }
   if ($Depot -eq 'ProjectIgnored') { $ignoreLines += '.agents/' }
-  if ($Depot -eq 'Project') { $ignoreLines += '.agents/evidence/' }
+  if ($Depot -eq 'Project') { $ignoreLines += '.agents/evidence/'; $ignoreLines += '.agents/system/export/' }
   if ($installBrowser -and $Scope -eq 'Project') { $ignoreLines += '.claude/tools/' }
   $currentIgnore = if (Test-Path $gitignore) { [System.IO.File]::ReadAllLines($gitignore) } else { @() }
   $missing = @($ignoreLines | Where-Object { $currentIgnore -notcontains $_ })

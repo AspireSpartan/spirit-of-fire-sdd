@@ -14,11 +14,14 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 | **ODST** (Orbital Drop Shock Troopers) | `odst` agent | **Light Coder**: builds the tasks Jerome marked **low** or **medium** effort, with the same proof rules as Alice. Hands anything harder back to Alice. | Haiku |
 | **Douglas** | `douglas` agent | **Reviewer and Auditor**: reviews finished work in a browser (Playwright), and **audits** an existing module before fixes are planned. Approves or sends it back. | Sonnet |
 | **Professor Anders** | `anders` agent | **Researcher and Skill vetter**: finds facts outside the repo, and finds and vets new skills before anything is installed. Read-only; her shell runs only the SkillSpector scan, on Cutter's order. | Sonnet |
+| **Isabel** (the ship's AI, Halo Wars 2) | `isabel` agent | **Keeper of the system docs**: after a task is approved, updates the living PRD, business logic, TRD, app flow, design brief and schema, and records every design question you answered as **settled**. Writes only `.agents/system/`; no shell, no web. | Haiku |
 | **Marines** | Cutter himself, using the `sdd-marine` skill | Small fixes: plan, code and check in one pass | your session model |
-| **Supply depot** | `.agents/` in each project, or a global folder per project and branch | Rules, memory, notebook, **decisions**, policies, specs, tasks: what every unit reads first | |
+| **Supply depot** | `.agents/` in each project, or a global folder per project and branch | Rules, memory, notebook, **decisions**, **system docs**, policies, specs, tasks: what every unit reads first | |
 | **Armory** | `~/.claude/skills/` | Skills any unit can pick up (debug, architecture, ...) | |
 
 **In one sentence:** you give the order, Cutter decides whether the Marines handle it or the Spartans take it (Jerome plans, the ODST or Alice builds each task by its effort, Douglas reviews), and every job leaves a written record in the supply depot.
+
+**New in v0.6.2** (see `CHANGELOG.md`): **living system docs, kept by Isabel.** A new folder `.agents/system/` holds six indexed docs: **PRD**, **business logic**, **TRD**, **app flow**, **design brief** and **schema**. After each approved task, **Isabel**, the ship's AI, rewrites the sections that changed and records every design question you answered as **settled** (`Q-n`). Every unit greps the `SYSTEM.md` index **before asking you anything**, and opens only the one section it needs by ID, never a whole doc. Type **`/update-docs`** to sync, `/update-docs settle` to record an answer, `/update-docs seed` to build the docs for an existing project, and `/update-docs export` for **Word (.docx) copies**. Like the notebook reminder, a **docs reminder** makes Cutter offer the update when a task has just been approved.
 
 **New in v0.6.1** (see `CHANGELOG.md`): **the `unslop` skill for frontend work**, adapted from [heydamir/unslop](https://github.com/heydamir/unslop) (CC BY 4.0, pinned to commit `620163e`, see `THIRD_PARTY_NOTICES.md`). The Coders (Alice, the ODST and the Marines) load it **only** when a task builds or rebuilds a screen, page, component or its styles. It audits the screen for AI-looking UI (purple gradients, glows, emoji labels, shouty copy, uneven spacing) and fixes it pass by pass. Jerome writes `Skills: unslop` and a short Direction into UI tasks. Your `RULES.md`, `DECISIONS.md` and design system always win, and the Coders touch only the task's screens. Nothing loads on non-UI work.
 
@@ -50,8 +53,8 @@ Spirit-of-Fire-SDD/
 ├── THIRD_PARTY_NOTICES.md     ← what was adapted from other projects, and their licenses (copies in licenses/)
 ├── install.ps1                ← asks: global or project only, where the depot lives, and which parts to skip; then copies (never overwrites; -Update replaces framework files after a backup)
 ├── user-level/                ← install ONCE for your Windows user; shared by all projects
-│   ├── agents/                    jerome.md, alice.md, odst.md (low/medium tasks), douglas.md (reviews and audits), anders.md (research, skill vetting)
-│   ├── skills/                    sdd-setup, sdd-audit, sdd-plan, sdd-code, sdd-review (+ standard review script, demo tour), sdd-marine, sitrep, find-skills (Anders only), unslop (Coders, UI work only)
+│   ├── agents/                    jerome.md, alice.md, odst.md (low/medium tasks), douglas.md (reviews and audits), anders.md (research, skill vetting), isabel.md (system docs)
+│   ├── skills/                    sdd-setup, sdd-audit, sdd-plan, sdd-code, sdd-review (+ standard review script, demo tour), sdd-marine, sitrep, update-docs (/update-docs), find-skills (Anders only), unslop (Coders, UI work only)
 │   └── tools/
 │       ├── pw-harness/            browser checks: package.json (exact pins), smoke.cjs, HARNESS.md template
 │       └── skillspector/          SKILLSPECTOR.md (guide: install SkillSpector by hand) + scan-skill.mjs (the one command Anders may run)
@@ -60,17 +63,22 @@ Spirit-of-Fire-SDD/
     ├── .gitignore                 ignores the hooks' per-machine state and settings.local.json
     ├── .claude/
     │   ├── CPT_CUTTER.md          the commander's standing orders (was .agents/CPT_CUTTER.md)
-    │   ├── settings.json          turns on the 3 hooks below
+    │   ├── settings.json          turns on the session brief, branch guard and the two reminders
     │   ├── spirit-of-fire.json    YOUR settings: allowed branches, notebook reminder level, hand-off mode, depot
     │   └── hooks/
     │       ├── session-brief.mjs      session start: branch, depot map, notebook "In progress"/"Next"
     │       ├── depot.mjs              works out where the depot is (project or global, which branch)
     │       ├── branch-guard.mjs       blocks push/merge/PR to branches not on your list
     │       ├── anders-guard.mjs       Anders only: her shell runs the SkillSpector scan and nothing else
-    │       └── notebook-reminder.mjs  offers to write the notebook when context gets full
+    │       ├── isabel-guard.mjs       Isabel only: writes .md files in .agents/system/ and nothing else, no shell
+    │       ├── notebook-reminder.mjs  offers to write the notebook when context gets full
+    │       ├── docs-reminder.mjs      offers to update the system docs when a task was just approved
+    │       ├── system-docs.mjs        which approved tasks are not in the system docs yet (used by the two above)
+    │       └── system-docx.mjs        exports the system docs to Word (.docx), no packages needed
     └── .agents/                   the supply depot (in the project, or copied to the global folder)
         ├── supply/                RULES.md, MEMORY.md, NOTEBOOK.md, DECISIONS.md, BROWSER_CHECKS.md
         │   └── memory-archive/    older MEMORY.md lines, created on the first archive (found by ID, never read whole)
+        ├── system/                living system docs: SYSTEM.md (index), PRD, BUSINESS_LOGIC, TRD, APP_FLOW, DESIGN_BRIEF, SCHEMA (Isabel writes; export/ holds Word copies)
         ├── policies/              your company, client or personal rules (empty; Jerome asks at setup)
         ├── specs/                 one folder per request
         └── tasks/                 TASK-N files → requires-review/ → archive/
@@ -116,7 +124,7 @@ It asks five questions, then shows a preview before it copies anything. **Every 
 4. **Which parts to install.** Press Enter for all of them, or type the numbers of the parts to skip (for example `2,4`). Parts you already skipped above show as `(skipped)`:
    ```
    Which parts should be installed? Skip a part when you already have your own setup for it.
-     [1] Spartans and ODST       agent files (jerome, alice, odst, douglas, anders)
+     [1] Spartans and ODST       agent files (jerome, alice, odst, douglas, anders, isabel)
      [2] Armory skills           sdd-plan, sdd-code, sdd-review, sitrep, ...
      [3] Commander               .claude\CPT_CUTTER.md + the CLAUDE.md loader lines
      [4] Hooks                   .claude\settings.json + .claude\hooks\ (session brief, branch guard, notebook reminder)
@@ -167,7 +175,7 @@ D:\work\er-tool\                       the project: no private files in it
 
 C:\Users\you\.claude\spirit-of-fire\acme-er-tool\
 ├── RULES.md  MEMORY.md  DECISIONS.md  shared by every branch
-├── policies\  research\               shared
+├── policies\  system\  research\      shared
 ├── archive\                           finished tasks, and merged branches
 │   └── SEMI-CLOUD-120-reports\
 └── branches\
@@ -244,6 +252,7 @@ You talk to Cutter as usual. He decides who takes the job and tells you in one l
 | "Write the notebook" | Cutter writes the session handoff (only when you ask). |
 | "Demo the whole app, two rounds, one window" | **Douglas** runs a guided, visible tour (`sdd-review/references/demo-tour.md`): one browser, signing out and in between roles, with a caption on screen. |
 | "Leave it for now" | Cutter records it in `DECISIONS.md` so nobody "fixes" it later. |
+| `/update-docs` (or yes to Cutter's "Update the system docs?") | **Isabel** applies the approved tasks to the system docs and saves the questions you answered as settled. `/update-docs settle` records one answer, `/update-docs seed` builds the docs for an existing project once, `/update-docs export` writes Word (.docx) copies. |
 | `/sitrep` | A status report any time: branch, hand-off mode, uncommitted work, open tasks, tasks waiting for review, next step. |
 | "How does X behave in version Y?" / "Find a skill for Z" | **Anders** researches, or finds and vets candidate skills, and writes a report in `.agents/research/`. You approve each skill by name and commit; then Cutter installs it. |
 
@@ -304,6 +313,29 @@ Until v0.4.1 the framework *said* Douglas reviews in a browser, but shipped noth
 
 ---
 
+## System docs (Isabel)
+
+Specs and tasks describe one change at the moment it was planned; they are not updated afterwards. `MEMORY.md` is capped and gets trimmed. So a question you answered three features ago could get asked again. The **system docs** fix that: one living description of the app, kept current after each approved task.
+
+| File | Holds |
+|---|---|
+| `SYSTEM.md` | The **index**: one line per section (`S-014|schema|users|TASK-31: users table and roles (date)`) and per settled question (`Q-007|logic|orders|TASK-40: can staff cancel a paid order? → no, only admins (date)`), plus `Synced tasks` |
+| `PRD.md` | Problem, users and roles, goals, features and scope, out of scope |
+| `BUSINESS_LOGIC.md` | Statuses and transitions, calculations, permissions, limits, validations |
+| `TRD.md` | Architecture, modules, integrations, APIs, security, environments |
+| `APP_FLOW.md` | How each role moves through the app, step by step |
+| `DESIGN_BRIEF.md` | Design direction, components, layout, copy tone, accessibility |
+| `SCHEMA.md` | Tables or collections, fields, relations, constraints, enums |
+
+- **Read by index, never whole.** Agents grep `SYSTEM.md` for the area (`|orders|`) and open only that section by ID, the same way `DECISIONS.md` works. A section is about 300 words at most.
+- **Check before asking.** Before any unit (Cutter included) asks you about the product, its rules, flows, look or data, it greps the `Q-` lines. A settled answer is followed and cited (`settled, Q-007`). If a new order conflicts with one, Cutter asks whether it replaces it; the old answer is then marked `superseded`, never deleted.
+- **Only Isabel writes them.** She runs on Haiku at low effort and reads only the archived task files and the sections they touch, so a sync is cheap. A guard hook limits her to `.md` files in the system folder, with no shell and no web. Everyone else proposes text in their report.
+- **When:** after Douglas approves a task, Cutter offers "Update the system docs? (Isabel)" (in auto mode he sends her as the last step). The docs reminder hook does the same when an approval happened mid-session. Tasks that change nothing doc-worthy wait for the next sync. Quick fixes are not counted.
+- **Word copies:** `/update-docs export` runs `node .claude/hooks/system-docx.mjs` and writes `.agents/system/export/<DOC>.docx` (headings, lists, tables), with no packages to install. The Markdown stays the source of truth, because agents can search Markdown cheaply and cannot search a .docx; edits made in Word are not read back.
+- **Existing project:** after upgrading, type `/update-docs seed` once. Isabel builds the docs from your specs, archived tasks, `RULES.md`, `DECISIONS.md` and migrations, with a source line per section and `UNSURE:` where the code and the specs disagree.
+
+---
+
 ## Automatic guards (hooks)
 
 Hooks are small scripts Claude Code runs by itself at certain moments. They work even if the AI forgets a rule.
@@ -313,6 +345,8 @@ Hooks are small scripts Claude Code runs by itself at certain moments. They work
 | **Session brief** | Every session start (and after a context compaction) | Gives Cutter the branch, the Depot map (global depot), the notebook's "In progress" and "Next", and the next task number, so he opens with a status report. |
 | **Branch guard** | Before any terminal command | **Blocks** `git push`, `git merge`, `git rebase` and `gh pr create` when a target branch isn't in `allowedBranches`. Also always blocks `git push --all` / `--mirror`. The AI is told to stop and explain, and never to edit the list itself. |
 | **Anders guard** (v0.6, in `anders.md`, runs only for Anders) | Before Anders runs a command or writes a file | **Blocks** every shell command except the SkillSpector scan script, and every write except an `.md` report in a research folder. If the guard file is missing, it blocks everything. |
+| **Isabel guard** (v0.6.2, in `isabel.md`, runs only for Isabel) | Before Isabel writes a file or runs a command | **Blocks** every shell command, and every write except an `.md` file directly in the system folder. If the guard file is missing, it blocks everything. |
+| **Docs reminder** (v0.6.2) | Each time you send a message | When a task has **just been approved** and is not in the system docs yet, Cutter asks you once: "Update the system docs now?" He sends Isabel only if you say yes. The session brief also says when the docs are behind or still empty. Turn it off with `"docsReminder": false` in `spirit-of-fire.json`. |
 | **Notebook reminder** | Each time you send a message | When the conversation's context passes `notebookReminderTokens`, Cutter asks you **once** per session: "Context is getting full. Want me to write the notebook now?" He writes it only if you say yes. |
 
 **Choosing `notebookReminderTokens`:** this is a cost setting, not a context-window setting. Every message re-sends the whole conversation, so a long session costs more with every turn. The default, 80,000, asks you to write the notebook and start fresh well before the session gets expensive. Raise it only if you often lose useful context; keep it far below your context window, even with a 1,000,000-token window.
@@ -326,7 +360,7 @@ These are built into `CPT_CUTTER.md` and the skills:
 2. **Ask before acting** when something is unclear or conflicts with the plan: 2 to 4 options, recommended first, then act on your answer.
 3. **Check boxes only when verified.** An open box with a reason is fine; a box ticked without checking is not.
 4. **Policies** in `.agents/policies/` bind everyone. The folder starts empty: during setup Jerome asks whether you have company, client or personal rules (Git connectivity, allowed services, data handling, licenses) and writes one policy file per rule set from what you give him, never from a guess. Add one later by telling Cutter "add a policy: ...".
-5. **Memory** (`MEMORY.md`, max 800 words) is updated after every job; at 700 words Cutter asks whether to archive older lines, trim them, or both, and never removes anything before you answer. **Notebook** (`NOTEBOOK.md`, max 50 lines) is written only when you ask. **Decisions** (`DECISIONS.md`, no cap, never deleted, only superseded) hold what you chose to leave as it is. Memory lines and decisions carry IDs (`M-042`, `D-017`), and agents read the index, then only the entry they need.
+5. **Memory** (`MEMORY.md`, max 800 words) is updated after every job; at 700 words Cutter asks whether to archive older lines, trim them, or both, and never removes anything before you answer. **Notebook** (`NOTEBOOK.md`, max 50 lines) is written only when you ask. **Decisions** (`DECISIONS.md`, no cap, never deleted, only superseded) hold what you chose to leave as it is. Memory lines and decisions carry IDs (`M-042`, `D-017`), and agents read the index, then only the entry they need. **System docs** (`.agents/system/`, kept by Isabel after each approved task) say how the app works now; their settled answers (`Q-007`) are checked **before anyone asks you a question**, so you are not asked the same thing twice.
 6. **Prove it:** the spec's **test plan** names what must be tested and at which level, each task lists its **Tests to write**, a bug gets a failing test **before** the fix, every fix gets a **mutation check** (undo it, a test fails, restore it), and tests check the effect **where it lands** (the other role's page, the row, the email), on isolated data only.
 7. **Ripple check** before changing shared state: list everything that reads it.
 8. **Independent review** for features of 3+ tasks and for an audit's fixes: Douglas sees only the spec, the tasks and the diff, and runs his own mutation checks. Every review also checks the tests against the plan and looks at the changed lines for security, performance and correctness problems.
@@ -365,7 +399,7 @@ By default the installer never overwrites, so a plain run only adds **new** file
 
 Use the same choices you installed with. A project-only install is updated once per project. Files in a global depot are always yours and never replaced.
 
-For every file that differs, the old copy is saved next to it as `<name>.bak-<date-time>` and the new one replaces it. **Your project files are never replaced, even with `-Update`** (they are listed as KEPT): `CLAUDE.md`, `.gitignore`, `.agents\supply\*` (RULES, MEMORY, NOTEBOOK, DECISIONS), `.agents\policies\*` and `.claude\spirit-of-fire.json`.
+For every file that differs, the old copy is saved next to it as `<name>.bak-<date-time>` and the new one replaces it. **Your project files are never replaced, even with `-Update`** (they are listed as KEPT): `CLAUDE.md`, `.gitignore`, `.agents\supply\*` (RULES, MEMORY, NOTEBOOK, DECISIONS), `.agents\policies\*`, `.agents\system\*` (the system docs) and `.claude\spirit-of-fire.json`.
 
 Because `RULES.md` is yours, an existing project does **not** receive the new rule sections by itself. Ask Cutter: *"Compare RULES.md with the template and add the missing sections"*, or copy the sections *Testing standard*, *Ripple check*, *Independent review*, *Accepted decisions* and the two new lines under *Branches* by hand. Add `"handoff": "gated"` to your `spirit-of-fire.json` to choose the hand-off mode (gated is the default if the line is missing). `DECISIONS.md` is added automatically if it does not exist yet.
 
@@ -383,7 +417,7 @@ Because `RULES.md` is yours, an existing project does **not** receive the new ru
 - **The name `CLAUDE.md` must stay.** Claude Code only loads a file with that exact name, so it stays as a tiny loader and the commander's orders live in `.claude/CPT_CUTTER.md`.
 - **Agents folder.** User-level agents must be in `C:\Users\<you>\.claude\agents\`, not inside the skills folder.
 - **The branch guard reads commands, not intentions.** It covers `git push`, `merge`, `rebase` and `gh pr create`, including chained commands (`git add . && git push ...`). It doesn't stop you typing commands yourself in a terminal; it only guards what Claude runs. For full protection, also turn on branch protection in GitHub.
-- **Tested vs. draft.** The hooks and the installer (including `-Update`) were tested up to v0.4.1. In v0.5 the session-brief warnings, the review script and the harness smoke test were run, but the installer's new browser part has not been run on Windows yet: try it once and check its output. The agents and skills are drafts that encode a workflow proven by hand on a real project (see `CHANGELOG.md`); the ODST is new in v0.4.1 and not yet tried on a real project; the v0.5.1 test plan and review lens the v0.5.2 smallest-change rule and the v0.5.3 memory archive and indexes, and the v0.6 SkillSpector workflow (see its own test status in the guide), are text changes to the skills and have not been run on a real feature yet; try them on one real feature or audit first, then adjust the skills from what you see.
+- **Tested vs. draft.** The hooks and the installer (including `-Update`) were tested up to v0.4.1. In v0.5 the session-brief warnings, the review script and the harness smoke test were run, but the installer's new browser part has not been run on Windows yet: try it once and check its output. The agents and skills are drafts that encode a workflow proven by hand on a real project (see `CHANGELOG.md`); the ODST is new in v0.4.1 and not yet tried on a real project; the v0.5.1 test plan and review lens the v0.5.2 smallest-change rule and the v0.5.3 memory archive and indexes, and the v0.6 SkillSpector workflow (see its own test status in the guide), are text changes to the skills and have not been run on a real feature yet, nor has Isabel and `/update-docs` (v0.6.2; its hooks, guard and Word export were tested on Linux only); try them on one real feature or audit first, then adjust the skills from what you see.
 - **Gated mode needs you to answer.** In gated mode nothing moves to the next stage until you say go; that is the point, but it means a long chain takes several messages from you. Switch to `auto` if you prefer fewer stops.
 
 ---
@@ -399,6 +433,7 @@ Most usage comes from re-reading: every message re-sends the whole conversation,
 5. **Let the ODST take the low and medium tasks.** They run on Haiku, which costs a fraction of Sonnet, and that is most of the building. Keep Alice for high effort.
 6. **Use high effort only for risky work** (protected areas, money, migrations, security, dates).
 7. **Add skills only through Anders**, and prefer small skills: a skill's description sits in every session, and its body is read every time an agent loads it.
+8. **Answer a design question once.** Let Isabel record it as settled (`/update-docs` after approval, or `/update-docs settle`). Agents then grep one index line instead of asking you, or re-reading old specs, again.
 
 To see the effect, run `/context` at the start of a session and check `/usage` before and after a mission.
 

@@ -3,7 +3,7 @@
 // (.agents/, committed or ignored by git) or in a global folder per project and branch:
 //
 //   ~/.claude/spirit-of-fire/<depotName>/
-//     RULES.md, MEMORY.md, DECISIONS.md, memory-archive/, policies/, research/, archive/   shared
+//     RULES.md, MEMORY.md, DECISIONS.md, memory-archive/, policies/, system/, research/, archive/   shared
 //     branches/<branch>/NOTEBOOK.md, specs/, tasks/                         one set per branch
 //
 // Skills and orders always write paths as ".agents/...". In global mode this file turns them
@@ -61,6 +61,8 @@ export function resolveDepot(root) {
         decisions: join(supplyDir, 'DECISIONS.md'),
         notebook: join(supplyDir, 'NOTEBOOK.md'),
         browserChecks: join(supplyDir, 'BROWSER_CHECKS.md'),
+        system: join(root, '.agents', 'system', 'SYSTEM.md'),
+        archive: join(root, '.agents', 'tasks', 'archive'),
       },
       map: null,
     };
@@ -81,6 +83,8 @@ export function resolveDepot(root) {
       decisions: join(base, 'DECISIONS.md'),
       notebook: join(branchDir, 'NOTEBOOK.md'),
       browserChecks: join(base, 'BROWSER_CHECKS.md'),
+      system: join(base, 'system', 'SYSTEM.md'),
+      archive: join(base, 'archive'),
     },
     // Order matters: the first matching prefix wins (archive before the rest of tasks/).
     map: [
@@ -91,6 +95,7 @@ export function resolveDepot(root) {
       ['.agents/supply/BROWSER_CHECKS.md', join(base, 'BROWSER_CHECKS.md')],
       ['.agents/supply/memory-archive/', join(base, 'memory-archive') + sep],
       ['.agents/policies/', join(base, 'policies') + sep],
+      ['.agents/system/', join(base, 'system') + sep],
       ['.agents/research/', join(base, 'research') + sep],
       ['.agents/tasks/archive/', join(base, 'archive') + sep],
       ['.agents/evidence/', join(branchDir, 'evidence') + sep],

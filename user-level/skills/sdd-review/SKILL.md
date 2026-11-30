@@ -65,7 +65,7 @@ Looks good: <one line on what is solid, so the user knows what not to worry abou
 
 Severity: **High** (breaks the behavior, data or security), **Medium** (a real gap with a rare trigger), **Low** (polish, hardening, wording). Low findings do not block APPROVED, but they are listed and either fixed or left to the user.
 
-- **APPROVED:** move the task file to `.agents/tasks/archive/<feature>/`, update its line in `MEMORY.md` to "APPROVED". When the whole feature is approved, replace its task lines with one labeled line under **Finished** (`[M-n|area|TASK-a..b]`, next ID from `Last IDs`). At 700 words or more, trim or move nothing; report `MEMORY.md at <n>/800 words`.
+- **APPROVED:** move the task file to `.agents/tasks/archive/<feature>/`, update its line in `MEMORY.md` to "APPROVED". When the whole feature is approved, replace its task lines with one labeled line under **Finished** (`[M-n|area|TASK-a..b]`, next ID from `Last IDs`). At 700 words or more, trim or move nothing; report `MEMORY.md at <n>/800 words`. You do not edit the system docs (`.agents/system/`); if the approved task changes how the app works, add `Docs: <which docs or sections, by ID>` to your report so Cutter can send Isabel.
 - **CHANGES REQUESTED:** leave it in `requires-review/` and report the findings to Cutter. Alice fixes (failing test first; review fixes always go to Alice, even when `Built by: ODST`) and you re-verify only what changed, plus a regression run.
 
 ## 4. Close

@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.6.2: living system docs, kept by Isabel, 2026-11-30
+
+Specs and tasks describe a change at the moment it was planned and are not updated afterwards. `MEMORY.md` is capped at 800 words and gets trimmed. `DECISIONS.md` only records "leave it" choices and known limits, and `NOTEBOOK.md` is written only when you ask. So nothing held **how the app works now**, and agents asked questions you had already answered. v0.6.2 adds a living, indexed set of system docs, a new agent who keeps them, and a rule that every unit checks them before asking you anything.
+
+### New
+- **System docs** `project-template/.agents/system/`: `SYSTEM.md` (the index) and six docs, `PRD.md`, `BUSINESS_LOGIC.md`, `TRD.md`, `APP_FLOW.md`, `DESIGN_BRIEF.md` and `SCHEMA.md`. They work like `DECISIONS.md`: one Index line per section (`S-n|doc|area|TASK-n: summary (date)`) and per **settled** design question (`Q-n|doc|area|TASK-n: question → answer (date)`). Agents grep the Index and open only the section they need by ID, never a whole doc. A section is rewritten in place when the app changes (its ID stays, its `Changed:` line grows); a reversed answer gets a new `Q-n` and the old one is marked `superseded`, never deleted. `Last IDs` and `Synced tasks` live in `SYSTEM.md`.
+- **Isabel** `user-level/agents/isabel.md`, the AI aboard the Spirit of Fire (Halo Wars 2), Keeper of the system docs. Haiku, effort low. Three missions: **sync** (apply approved tasks, and copy the answers the user gave in their specs as settled), **settle** (record one answer given outside a feature) and **seed** (build the docs once for an existing project from specs, archived tasks, `RULES.md`, `DECISIONS.md` and migrations, on Sonnet). She is the only unit that writes the docs.
+- **Isabel's guard** `project-template/.claude/hooks/isabel-guard.mjs`, registered in `isabel.md`'s frontmatter: blocks every shell command and every write except an `.md` file directly in a system folder (project or global depot). Fails closed if the file is missing. Professor Anders was considered for the job, but she reads hostile web pages and skills, so the docs got their own unit with no web and no shell.
+- **Command** `/update-docs` (skill `user-level/skills/update-docs/`), run by Cutter: sync (default), `settle`, `seed`, and `export`.
+- **Word export** `project-template/.claude/hooks/system-docx.mjs`: `node .claude/hooks/system-docx.mjs [PRD SCHEMA ...]` writes `.agents/system/export/<DOC>.docx` (headings, bullet and numbered lists, tables, bold, code) with no packages to install. The Markdown stays the source of truth, because agents can grep Markdown cheaply and cannot grep a .docx. `export/` is ignored by git.
+- **Docs reminder** `project-template/.claude/hooks/docs-reminder.mjs` (UserPromptSubmit, next to the notebook reminder): when a task file newly lands in the archive and is not in `Synced tasks`, Cutter asks once: "Update the system docs now? (Isabel)". Quick fixes are not counted. Off with `"docsReminder": false` in `spirit-of-fire.json`. Shared logic in `system-docs.mjs`.
+- **Session brief:** says when the docs are behind (`System docs behind: n approved task(s)`), and offers `/update-docs seed` once when the docs are empty but the project has approved tasks.
+
+### Changed
+- `CPT_CUTTER.md`: system docs in the depot section, Isabel in the crew table, a **Docs** mission, the docs reminder in 1b, "Update the system docs? (Isabel)" in the gated hand-off after APPROVED and Isabel as the last step of an auto chain, **check the settled answers first** in section 5, and a new section 8b.
+- `RULES.md`: new section **System docs (settled answers live here)**: read by index, check the `Q-` lines before asking, only Isabel writes, code and approved tasks win over the docs.
+- `jerome.md`, `alice.md`, `odst.md`, `douglas.md`, `anders.md`: grep the `SYSTEM.md` Index when they read the depot, and check the `Q-` lines before returning a question (Douglas: before calling intended behavior a finding).
+- `sdd-plan`: a settled answer is written into the spec as `Settled (Q-n)` instead of asked again; answers are recorded in the user's words so Isabel can copy them.
+- `sdd-review`: on APPROVED, Douglas adds `Docs: <sections>` to his report; he never edits the docs.
+- `sdd-setup`: leaves the docs as templates and recommends `/update-docs seed` for an existing app.
+- `sitrep`: a `System docs:` line.
+- `depot.mjs`: `.agents/system/` maps to `<depot>/system/` in a global depot (shared by all branches).
+- `install.ps1`: `.agents\system\*` is KEPT on `-Update` (your docs are never replaced), a global depot gets `system\`, a committed depot gets `.agents/system/export/` in `.gitignore`; help text.
+- `README.md`: crew table, v0.6.2 summary, folder tree, daily use, a **System docs (Isabel)** section, hooks table, usage tip.
+
+### Not yet tested
+- Isabel and `/update-docs` have not run on a real project yet. Tested on Linux: the guard's allow and block rules with sample tool calls, the docs reminder (silent on the first prompt, reminds once per newly approved task, ignores quick fixes), the session brief lines, and the Word export (opened with python-docx and LibreOffice). Not run on Windows yet.
+
+### Upgrading from v0.6.1
+1. Run the installer with `-Update` and the same choices you installed with. It adds `isabel.md`, the `update-docs` skill, the new hooks and the empty system docs, and replaces `CPT_CUTTER.md`, `settings.json`, the session brief, `depot.mjs`, the agents and the skills listed above (old copies kept as `.bak-<date-time>`). Your depot files are KEPT.
+2. `RULES.md` is yours: ask Cutter to "add the System docs section from the template to RULES.md".
+3. Restart Claude Code so it loads Isabel, then type `/update-docs seed` once to build the docs from what the project already has.
+
 ## v0.6.1: the unslop skill for frontend work, 2026-11-30
 
 The Coders now have a design pass for UI. v0.6.1 adds a pinned, modified copy of the `unslop` skill by Damir Sokolovsky ([heydamir/unslop](https://github.com/heydamir/unslop), CC BY 4.0, commit `620163eedb3529d9cd23a3994ed8d287d06f760d`). It finds AI-looking UI (purple gradients, glows, gradient text, emoji labels, shouty copy, uneven spacing) and fixes spacing, color, icons, copy, type, layout, details, visuals and motion in that order. Alice, the ODST and the Marines load it **only** when a task builds or rebuilds a screen, page, component or its styles, so it costs nothing on other work.

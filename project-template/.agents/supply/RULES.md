@@ -2,7 +2,7 @@
 
 <!-- sof:template — this line marks an unfilled template. The sdd-setup mission removes it when RULES.md is filled in. -->
 
-These bind Cpt. Cutter, the Marines, Jerome, Alice, the ODST and Douglas. Every session. Fill in every `<...>` when you set up a project.
+These bind Cpt. Cutter, the Marines, Jerome, Alice, the ODST, Douglas, Anders and Isabel. Every session. Fill in every `<...>` when you set up a project.
 
 ## The stack is fixed
 
@@ -57,6 +57,12 @@ For a feature of **3 or more tasks**, and for the fixes that come out of an audi
 
 ## Accepted decisions
 `.agents/supply/DECISIONS.md` lists what the user decided to leave as it is, and known limits. It has no cap and nothing in it is ever deleted: a changed decision gets a new entry and the old one is marked `superseded by D-n`. Check its Index before "fixing" something that looks like a gap, and add an entry when the user says "leave it".
+
+## System docs (settled answers live here)
+`.agents/system/` is the living record of how the app works: `PRD.md`, `BUSINESS_LOGIC.md`, `TRD.md`, `APP_FLOW.md`, `DESIGN_BRIEF.md`, `SCHEMA.md`, indexed by `SYSTEM.md` (`S-n|doc|area|TASK-n: ...` for sections, `Q-n|doc|area|TASK-n: question → answer` for settled design questions).
+- **Read by index, never whole.** Grep `SYSTEM.md` for the area or a word (plain text, not a regex), then open only the section you need by ID (`## S-014|`, read to the next `## `).
+- **Check before you ask.** Before raising a question about the product, its rules, flows, look or data, grep the `Q-` lines. A settled answer is the user's decision: follow it and cite it (`settled, Q-007`). If the work seems to need a different answer, raise it as "conflicts with Q-007" with options; never override it silently.
+- **Only Isabel writes it**, after a task is approved or the user settles a question. Everyone else proposes text in their report. If the docs and the code disagree, the code and the approved task win; report the gap so Isabel fixes the docs.
 
 ## Memory and notebook
 

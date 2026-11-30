@@ -60,6 +60,9 @@ Every browser run (Douglas's reviews and audits, Alice's and the ODST's self-che
 - **Axe baseline:** add an entry `D-n|browser|- <date>: Known axe and layout baseline` (and its Index line) to `DECISIONS.md` (empty list for now, "fill after the first full run"), so known items never live only in `NOTEBOOK.md`.
 - Point RULES.md "Commands" at the page (`Browser checks: .agents/supply/BROWSER_CHECKS.md`). Remove the page's `<!-- sof:template ... -->` marker line only when no `<...>` is left; `TODO: ask the user` lines may stay until the user answers (the session brief counts them).
 
+## 3c. System docs (`.agents/system/`)
+Leave the six docs and `SYSTEM.md` as templates: only Isabel writes them. In the report, recommend the next step: **an existing app** (code, specs or archived tasks already there) → "Seed the system docs (`/update-docs seed`, Isabel)"; **a new, empty app** → leave them empty; they fill as tasks are approved.
+
 ## 4. Report for the user to review
 
 Return this to Cutter (he relays it and asks the questions as multiple choice):
@@ -74,6 +77,7 @@ Policies: <files already in .agents/policies/, evidence of rules found elsewhere
 Proposed allowedBranches for .claude/spirit-of-fire.json: [<...>]
 Browser checks: BROWSER_CHECKS.md <filled n sections / TODO n items>; harness smoke: <output, or "harness missing">
 Carried over from old instructions: <list>, or "none"
+System docs: <recommend /update-docs seed (existing app) | leave empty (new app)>
 
 Questions:
 Q1. <question>?
