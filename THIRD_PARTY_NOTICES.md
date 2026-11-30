@@ -2,6 +2,15 @@
 
 Spirit of Fire SDD is MIT licensed (see `LICENSE`). It includes or adapts the following third-party work.
 
+## heydamir/unslop: `unslop` skill
+- Source: https://github.com/heydamir/unslop, `skills/unslop/`, commit `620163eedb3529d9cd23a3994ed8d287d06f760d`. Created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)).
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0). A copy is in `licenses/CC-BY-4.0-heydamir-unslop.txt`.
+- Files: `user-level/skills/unslop/SKILL.md` and `references/` (`signs.md`, `tokens.md`, `visuals.md`, `effects.md`, `rtl.md`, `refs.md`), a **modified** copy (v0.6.1):
+  - Added: a new front matter description and an "In Spirit of Fire" section (who loads it and when, what wins over it, scope, no waiting for the user, token budget, the Result line).
+  - Changed: step 4 no longer stops to wait for the user; `refs.md` describes the reference images instead of linking them.
+  - Left out: the live-site snapshot and screenshot modes, the story video section, `scripts/` (`snapshot.mjs`, `story.mjs`, `story-path.mjs`), `agents/openai.yaml`, the reference images, examples and tests.
+- The author credit lines in each file are kept, as the license asks.
+
 ## vercel-labs/skills: `find-skills`
 - Files: `user-level/skills/find-skills/SKILL.md` (modified copy).
 - License: MIT, (c) 2026 Vercel, Inc. See `user-level/skills/find-skills/LICENSE`.

@@ -30,6 +30,7 @@ Pulling out early is a good result; a half-right fix is not.
   - **A planned task**, including a **medium task alongside Alice** (Cutter sends you on the user's order while Alice takes the high task): follow the full rule, exactly as Alice does: run the standard review script on the touched routes and roles, save the evidence, put the summary in Result. If you cannot run it, write `Browser: NOT RUN (<reason>)` and leave the browser box unticked.
 - Do not commit, push or port; the user decides when work ships.
 - Use an armory skill only when the task's Notes name it; Jerome has usually copied what you need into the task already. `RULES.md` and `DECISIONS.md` always win over a skill.
+- **One exception: `unslop`.** When the task builds or rebuilds a screen, page, component or its styles (frontend or UI work), load `unslop` even if the Notes do not name it, and read its "In Spirit of Fire" section first: touched screens only, the project's design system wins, the Direction comes from the Notes or you work in polish mode. Never for backend, data or test-only work, and never on a one-line text or style tweak.
 - **Depot paths.** Paths here and in your skill are written `.agents/...`. If the brief has a `Depot:` map, use the real paths from it instead (the depot may be outside the project folder, under `~/.claude/spirit-of-fire/`).
 
 ## What you return to Cutter
