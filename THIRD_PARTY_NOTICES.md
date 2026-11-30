@@ -31,3 +31,11 @@ Spirit of Fire SDD is MIT licensed (see `LICENSE`). It includes or adapts the fo
   - `user-level/skills/sdd-code/SKILL.md` step 3: the "smallest complete change" ladder, the rules on wrappers, deletion, root-cause fixes, moved code and `shortcut:` comments, and the "never cut" list. Its levels (lite, full, ultra), session mode, reply footer and its own test rule are left out; the task's **Tests to write** (v0.5.1) govern tests.
   - `user-level/skills/sdd-review/SKILL.md` step 2.6: "code the task did not ask for" as a maintainability finding.
 - `sdd-code` carries a comment under its front matter naming the source. No other files from that repository are included.
+
+## davila7/claude-code-templates: `debugger` and `code-reviewer` agents
+- Source: https://github.com/davila7/claude-code-templates (catalog at https://www.aitmpl.com/agents/), `cli-tool/components/agents/development-tools/debugger.md` and `cli-tool/components/agents/development-tools/code-reviewer.md`, commit `0a0dadb81dcd0b27802f9695a9a80b2864066062`.
+- License: MIT, Copyright (c) 2025 Daniel (San) Ávila. A copy is in `licenses/MIT-davila7-claude-code-templates.txt`.
+- What was adapted (v0.6.3), rewritten in Spirit of Fire's own words and cut down for light mode:
+  - `user-level/agents/marines.md`: the debugger's working order (reproduce, observed versus expected, the cheapest experiment first, the smallest fix). Left out: the tool list, examples, hypothesis tables and knowledge-transfer parts.
+  - `user-level/agents/pelican.md`: the code reviewer's diff-first reading, the changed-lines checklist (security, error handling, tests, performance) and a one-line finding format with severity. Left out: the language-specific sections, automated dependency audits, design-pattern and quality lists, and the merge recommendation.
+- Each agent file carries a comment under its front matter naming the source. No other files from that repository are included.

@@ -44,7 +44,19 @@ try {
   // a broken config never fails the session
 }
 
-const out = ['SESSION BRIEF (automatic, from the supply depot)', `Branch: ${branch}`, `Hand-off mode: ${handoff}`];
+// Work mode from .claude/spirit-of-fire.json: "auto" (Cutter picks per request), "light" or "full". Default auto.
+let mode = 'auto';
+try {
+  const configPath = join(root, '.claude', 'spirit-of-fire.json');
+  if (existsSync(configPath)) {
+    const configured = JSON.parse(readFileSync(configPath, 'utf8')).mode;
+    if (configured === 'light' || configured === 'full' || configured === 'auto') mode = configured;
+  }
+} catch {
+  // a broken config never fails the session
+}
+
+const out = ['SESSION BRIEF (automatic, from the supply depot)', `Branch: ${branch}`, `Hand-off mode: ${handoff}`, `Mode: ${mode}${mode === 'auto' ? ' (Cutter picks light or full per request, CPT_CUTTER 1d)' : ''}`];
 
 if (depot.mode === 'global') {
   if (!depot.exists) {

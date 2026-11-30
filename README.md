@@ -15,11 +15,19 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 | **Douglas** | `douglas` agent | **Reviewer and Auditor**: reviews finished work in a browser (Playwright), and **audits** an existing module before fixes are planned. Approves or sends it back. | Sonnet |
 | **Professor Anders** | `anders` agent | **Researcher and Skill vetter**: finds facts outside the repo, and finds and vets new skills before anything is installed. Read-only; her shell runs only the SkillSpector scan, on Cutter's order. | Sonnet |
 | **Isabel** (the ship's AI, Halo Wars 2) | `isabel` agent | **Keeper of the system docs**: after a task is approved, updates the living PRD, business logic, TRD, app flow, design brief and schema, and records every design question you answered as **settled**. Writes only `.agents/system/`; no shell, no web. | Haiku |
-| **Marines** | Cutter himself, using the `sdd-marine` skill | Small fixes: plan, code and check in one pass | your session model |
+| **Serina** (the ship's AI, Halo Wars) | `serina` agent | **Quartermaster of usage**: runs the usage report over Claude Code's session logs and the task files, and writes findings on which SDD file to change to use less. Runs one script; writes only `findings.md`. | Haiku |
+| **Marines** | `marines` agent, with the `sdd-marine` skill | **Light-mode Coder**: fixes a whole batch of small items (UAT feedback, bug reports) from one quick task in one run: failing test first, smallest change, minimal file reads | Sonnet |
+| **Pelican** (the UNSC dropship) | `pelican` agent | **Light-mode Reviewer**: one short review of the Marines' diff, the gate once, one browser pass; sends protected-area items to Douglas | Sonnet, effort low |
 | **Supply depot** | `.agents/` in each project, or a global folder per project and branch | Rules, memory, notebook, **decisions**, **system docs**, policies, specs, tasks: what every unit reads first | |
 | **Armory** | `~/.claude/skills/` | Skills any unit can pick up (debug, architecture, ...) | |
 
-**In one sentence:** you give the order, Cutter decides whether the Marines handle it or the Spartans take it (Jerome plans, the ODST or Alice builds each task by its effort, Douglas reviews), and every job leaves a written record in the supply depot.
+**In one sentence:** you give the order, Cutter decides whether it runs in **light mode** (the Marines fix it, Pelican checks it) or **full mode** (Jerome plans, the ODST or Alice builds each task by its effort, Douglas reviews), and every job leaves a written record in the supply depot.
+
+**New in v0.6.3** (see `CHANGELOG.md`): **light mode, and usage reports kept by Serina.**
+
+**Light mode** works the way [Ponytail](https://github.com/DietrichGebert/ponytail) does: one Coder, the smallest change, minimal file reading, a short check. Use it when the app already works and you hand Cutter UAT feedback or a list of bugs, or when you are saving usage this week. The **Marines** (now their own agent) fix the whole batch from **one quick-task file** in one run, and **Pelican** gives it one short review. There is no spec, no task per item, no separate review task and no docs pass per batch. Light mode reads the same rules, decisions and system docs and writes the same task files as **full mode** (the whole crew), so you can switch mid-project and nothing breaks. Set `"mode"` in `.claude/spirit-of-fire.json` to `auto` (default: Cutter picks per request and asks once whether you are saving usage), `light` or `full`, or just say "light mode". **Full mode got cheaper too:** tasks name the exact code to read, the gate runs once per round with its output in a file, all review findings go back in one fix run, a re-review checks only the fixes, and after two rounds Cutter asks you before a third. On the real UAT week that drove this change (509M tokens), one feedback batch became 12 planned tasks, and two of them (an extra independent-review task and one fix-heavy task) used 48% of the usage. See **Light or full mode** below.
+
+**Usage reports:** Type **`/usage-report`** after a mission and a script reads Claude Code's own session logs (subagents included) and the depot's task files, and works out where the tokens went: per unit, per mission, per model, and per **file or command** (a skill load, a `RULES.md` read, a full test gate, a browser run). It writes `report.html` (open it in a browser; **Save as PDF** button), `usage.xlsx`, CSVs and a compact `summary.json` into `.agents/usage/<date>-<label>/`. **Serina**, the ship's AI from the first Halo Wars, reads only that summary and writes the findings: the biggest sinks and which SDD file to change. Label your runs and pass `--baseline` to compare **SDD against plain Claude Code**, or one SDD version against another, on the same task. See **Usage reports (Serina)** below.
 
 **New in v0.6.2** (see `CHANGELOG.md`): **living system docs, kept by Isabel.** A new folder `.agents/system/` holds six indexed docs: **PRD**, **business logic**, **TRD**, **app flow**, **design brief** and **schema**. After each approved task, **Isabel**, the ship's AI, rewrites the sections that changed and records every design question you answered as **settled** (`Q-n`). Every unit greps the `SYSTEM.md` index **before asking you anything**, and opens only the one section it needs by ID, never a whole doc. Type **`/update-docs`** to sync, `/update-docs settle` to record an answer, `/update-docs seed` to build the docs for an existing project, and `/update-docs export` for **Word (.docx) copies**. Like the notebook reminder, a **docs reminder** makes Cutter offer the update when a task has just been approved.
 
@@ -53,8 +61,8 @@ Spirit-of-Fire-SDD/
 ├── THIRD_PARTY_NOTICES.md     ← what was adapted from other projects, and their licenses (copies in licenses/)
 ├── install.ps1                ← asks: global or project only, where the depot lives, and which parts to skip; then copies (never overwrites; -Update replaces framework files after a backup)
 ├── user-level/                ← install ONCE for your Windows user; shared by all projects
-│   ├── agents/                    jerome.md, alice.md, odst.md (low/medium tasks), douglas.md (reviews and audits), anders.md (research, skill vetting), isabel.md (system docs)
-│   ├── skills/                    sdd-setup, sdd-audit, sdd-plan, sdd-code, sdd-review (+ standard review script, demo tour), sdd-marine, sitrep, update-docs (/update-docs), find-skills (Anders only), unslop (Coders, UI work only)
+│   ├── agents/                    jerome.md, alice.md, odst.md (low/medium tasks), douglas.md (reviews and audits), anders.md (research, skill vetting), isabel.md (system docs), serina.md (usage reports), marines.md + pelican.md (light mode)
+│   ├── skills/                    sdd-setup, sdd-audit, sdd-plan, sdd-code, sdd-review (+ standard review script, demo tour), sdd-marine (+ light-batch template), sitrep, update-docs (/update-docs), usage-report (/usage-report), find-skills (Anders only), unslop (Coders, UI work only)
 │   └── tools/
 │       ├── pw-harness/            browser checks: package.json (exact pins), smoke.cjs, HARNESS.md template
 │       └── skillspector/          SKILLSPECTOR.md (guide: install SkillSpector by hand) + scan-skill.mjs (the one command Anders may run)
@@ -74,11 +82,14 @@ Spirit-of-Fire-SDD/
     │       ├── notebook-reminder.mjs  offers to write the notebook when context gets full
     │       ├── docs-reminder.mjs      offers to update the system docs when a task was just approved
     │       ├── system-docs.mjs        which approved tasks are not in the system docs yet (used by the two above)
-    │       └── system-docx.mjs        exports the system docs to Word (.docx), no packages needed
+    │       ├── system-docx.mjs        exports the system docs to Word (.docx), no packages needed
+    │       ├── usage-report.mjs       reads the session logs and task files; writes the usage report (HTML, Excel, CSV, PDF)
+    │       └── serina-guard.mjs       Serina only: runs usage-report.mjs and writes findings.md, nothing else
     └── .agents/                   the supply depot (in the project, or copied to the global folder)
         ├── supply/                RULES.md, MEMORY.md, NOTEBOOK.md, DECISIONS.md, BROWSER_CHECKS.md
         │   └── memory-archive/    older MEMORY.md lines, created on the first archive (found by ID, never read whole)
         ├── system/                living system docs: SYSTEM.md (index), PRD, BUSINESS_LOGIC, TRD, APP_FLOW, DESIGN_BRIEF, SCHEMA (Isabel writes; export/ holds Word copies)
+        ├── usage/                 usage reports, one folder per run (ignored by git)
         ├── policies/              your company, client or personal rules (empty; Jerome asks at setup)
         ├── specs/                 one folder per request
         └── tasks/                 TASK-N files → requires-review/ → archive/
@@ -239,7 +250,9 @@ You talk to Cutter as usual. He decides who takes the job and tells you in one l
 | You say | What happens |
 |---|---|
 | "Set up this project" / "first mission" | **Jerome** inspects the code and fills in `RULES.md`, `MEMORY.md` and the `CLAUDE.md` header for you to review (`sdd-setup`). Also works for moving an older project's `CLAUDE.md` / `.agents` into this layout. |
-| "The save button on the profile page is misaligned" | **Marines**: Cutter writes a one-page quick task, fixes it, checks it, archives it. |
+| "The save button on the profile page is misaligned" | **Marines**: Cutter writes a one-page quick task, the Marines fix and test it, **Pelican** checks it, Cutter archives it. |
+| "Here's the UAT feedback" / "I found these bugs" | On `auto`, usually **light mode**: one quick task for the whole batch → **Marines** → **Pelican**. Items that need planning go to Jerome. |
+| "Light mode" / "full mode" / "I'm saving usage this week" | Cutter switches mode for this session (the setting in `spirit-of-fire.json` stays as it is). |
 | "Test and review user creation" / "try to break the login" / "audit this module" | **Audit mission:** **Douglas** probes the module on an isolated test environment (duplicates, reload, double submit, edit conflicts, imports, lock-outs, leaked messages), writes findings with evidence and severity into `.agents/specs/<module>-review/`. Then **Jerome** plans the fixes, the **ODST** or **Alice** builds them (by effort), **Douglas** reviews them independently. |
 | "Add CSV export to the reports page" | **Jerome** writes the spec. If he has questions, Cutter asks you with multiple-choice options. Then Jerome writes the tasks. |
 | "Go" / "continue" after a stop (gated mode) | Cutter sends the next unit. |
@@ -253,10 +266,19 @@ You talk to Cutter as usual. He decides who takes the job and tells you in one l
 | "Demo the whole app, two rounds, one window" | **Douglas** runs a guided, visible tour (`sdd-review/references/demo-tour.md`): one browser, signing out and in between roles, with a caption on screen. |
 | "Leave it for now" | Cutter records it in `DECISIONS.md` so nobody "fixes" it later. |
 | `/update-docs` (or yes to Cutter's "Update the system docs?") | **Isabel** applies the approved tasks to the system docs and saves the questions you answered as settled. `/update-docs settle` records one answer, `/update-docs seed` builds the docs for an existing project once, `/update-docs export` writes Word (.docx) copies. |
+| `/usage-report` (or "how much did that cost?") | **Serina** runs the usage report on the latest session and writes findings: where the tokens went and what to change. `/usage-report all`, `since <date>`, `label <name>`, `compare <folder>`, `pdf`, or `quick` (the script alone). |
 | `/sitrep` | A status report any time: branch, hand-off mode, uncommitted work, open tasks, tasks waiting for review, next step. |
 | "How does X behave in version Y?" / "Find a skill for Z" | **Anders** researches, or finds and vets candidate skills, and writes a report in `.agents/research/`. You approve each skill by name and commit; then Cutter installs it. |
 
-### How Cutter chooses Marines or Spartans
+### Light or full mode
+`mode` in `.claude/spirit-of-fire.json` (the session brief shows it):
+- **`auto`** (default): Cutter picks per request and says why in one line. **Light** for UAT or tester feedback, bugs you describe, text, layout and validation fixes on screens that already work, or when you say you are saving usage. **Full** for new features or screens, database or API-contract changes, money, auth, business rules nobody has decided, and audits. A mixed batch: light for the small items, Jerome for the rest. When the signals are mixed, he asks once per session: *"Are you saving usage this week?"*
+- **`light`**: Cutter writes one quick task for the batch → **Marines** (one run) → **Pelican** (one short review). Findings go back in one Marines run; after two rounds Cutter asks you. Items in a protected area (marked `protected: yes`) get a normal Douglas review, only for those items. Items that need a schema change, an API change or a decision are handed back and go to Jerome after your OK.
+- **`full`**: the whole crew, as before.
+
+Both modes use the same `RULES.md`, `MEMORY.md`, policies, `DECISIONS.md`, system docs and test rules (failing test first, mutation check, the gate once, a browser check of changed screens), so switching never breaks a task. Light batches are archived with the quick fixes and are not synced to the system docs one by one; run `/update-docs` when you want them in.
+
+### How Cutter chooses Marines or Spartans (full mode)
 - **Marines** (all of these): about 3 files or fewer, no database or API-contract change, no protected area, and it's clear what you want.
 - **Spartans**: anything else, or anything you call complex.
 
@@ -267,7 +289,7 @@ Jerome writes a **Suggested effort** at the top of every task, and that decides 
 - If the ODST find the task is harder than it looked, they stop and say **"Needs Alice"**, and Cutter sends Alice on the same task.
 - If Douglas sends findings back, **Alice** fixes them, even on an ODST task.
 
-The Marines and the ODST are not the same: the Marines are Cutter himself doing a small fix with no plan; the ODST build one of Jerome's planned tasks in their own, cheaper agent.
+The Marines and the ODST are not the same: the Marines fix a batch of small items from one quick task with no plan (light mode); the ODST build one of Jerome's planned tasks (full mode).
 
 ### Effort (how hard each Spartan thinks)
 Cutter picks **low**, **medium** or **high** for every mission:
@@ -336,6 +358,20 @@ Specs and tasks describe one change at the moment it was planned; they are not u
 
 ---
 
+## Usage reports (Serina)
+
+Every model call Claude Code makes is written to a log on your computer, with its token counts. `/usage-report` turns those logs into evidence you can study and share.
+
+- **What it shows:** totals per unit (Cutter, Jerome, the ODST, Alice, Douglas, Anders, Isabel), per model and per mission; a bar of where the tokens went, **striped for process** (starting agents, depot reads, skill loads, specs, reports) and **solid for work** (reading code, editing, tests, browser runs); the **heaviest files and commands**, charged for every later call that re-sent them; and the task files' verdicts, review rounds and findings next to their cost.
+- **Exact and estimated:** totals per call, unit, mission and model are exact. Which file or command caused them is an estimate (the context growth between two calls is split over the results that arrived in between). The report's "How this was counted" section says so, and how much was traced.
+- **Weighted units:** cache reads cost much less than fresh input, so the report also gives one number with input ×1, cache write ×1.25, cache read ×0.1, output ×5. Check Anthropic's current pricing and change the weights (and per-model multipliers) in `.claude/usage-report.json` if they differ.
+- **Export:** `usage.xlsx` (one sheet per table, totals as formulas, two empty columns for your hidden-test results and bugs found later), CSVs, and a PDF with `pdf` (needs the browser-check harness) or the report's **Save as PDF** button.
+- **Comparing:** give each run a label and pass `--baseline <another report's folder>`. For SDD against plain Claude Code, run the same task in a worktree without the SDD and report it with `--project <that folder>`. The `usage-report` skill has the steps.
+- **Cheap by design:** the script costs no tokens. Serina (Haiku, effort low) reads only the compact `summary.json`, never the logs; the guard enforces it. Her own runs show up in the next report as "Serina".
+- **Privacy:** reports contain file paths and shortened commands (keys, tokens and passwords are masked), never file contents. `.agents/usage/` is ignored by git; check a report before you share it.
+
+---
+
 ## Automatic guards (hooks)
 
 Hooks are small scripts Claude Code runs by itself at certain moments. They work even if the AI forgets a rule.
@@ -346,6 +382,7 @@ Hooks are small scripts Claude Code runs by itself at certain moments. They work
 | **Branch guard** | Before any terminal command | **Blocks** `git push`, `git merge`, `git rebase` and `gh pr create` when a target branch isn't in `allowedBranches`. Also always blocks `git push --all` / `--mirror`. The AI is told to stop and explain, and never to edit the list itself. |
 | **Anders guard** (v0.6, in `anders.md`, runs only for Anders) | Before Anders runs a command or writes a file | **Blocks** every shell command except the SkillSpector scan script, and every write except an `.md` report in a research folder. If the guard file is missing, it blocks everything. |
 | **Isabel guard** (v0.6.2, in `isabel.md`, runs only for Isabel) | Before Isabel writes a file or runs a command | **Blocks** every shell command, and every write except an `.md` file directly in the system folder. If the guard file is missing, it blocks everything. |
+| **Serina guard** (v0.6.3, in `serina.md`, runs only for Serina) | Before Serina runs a command, reads or writes a file | **Blocks** every shell command except `node .claude/hooks/usage-report.mjs` with its known options, every write except `findings.md` in a usage report folder, and reading the raw session logs. If the guard file is missing, it blocks everything. |
 | **Docs reminder** (v0.6.2) | Each time you send a message | When a task has **just been approved** and is not in the system docs yet, Cutter asks you once: "Update the system docs now?" He sends Isabel only if you say yes. The session brief also says when the docs are behind or still empty. Turn it off with `"docsReminder": false` in `spirit-of-fire.json`. |
 | **Notebook reminder** | Each time you send a message | When the conversation's context passes `notebookReminderTokens`, Cutter asks you **once** per session: "Context is getting full. Want me to write the notebook now?" He writes it only if you say yes. |
 

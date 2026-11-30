@@ -82,7 +82,7 @@ $utf8 = New-Object System.Text.UTF8Encoding $false
 
 # Parts the user can skip, in the order the interactive question lists them.
 $partInfo = [ordered]@{
-  'Agents'    = 'Spartans and ODST       agent files (jerome, alice, odst, douglas, anders, isabel)'
+  'Agents'    = 'Crew                    agent files (jerome, alice, odst, douglas, anders, isabel, serina, marines, pelican)'
   'Skills'    = 'Armory skills           sdd-plan, sdd-code, sdd-review, sitrep, ...'
   'Commander' = 'Commander               .claude\CPT_CUTTER.md + the CLAUDE.md loader lines'
   'Hooks'     = 'Hooks                   .claude\settings.json + .claude\hooks\ (session brief, branch guard, notebook and docs reminders)'

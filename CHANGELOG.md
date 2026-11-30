@@ -1,5 +1,57 @@
 # Changelog
 
+## v0.6.3: light mode, and usage reports kept by Serina, 2026-11-30
+
+### Light mode (Marines and Pelican)
+
+The first usage report on a real project (a UAT feedback week, 509M tokens over 3 days, 37 agent runs) showed where the usage went: one feedback batch was planned as 12 tasks, each with its own Coder run, Douglas review and fix rounds. Alice used 48% and Douglas 37%. An extra independent-review task (26%, 3 fix and re-review rounds) and one fix-heavy task (22%) used almost half. Agent startups alone were 22% (about 47k tokens a run before any work). Light mode brings the Ponytail approach (one Coder, the smallest change, minimal reading, a short check) into Spirit of Fire instead of switching to a second system, so the rules and task files stay the same.
+
+#### New
+- **Light and full mode** (`CPT_CUTTER.md` section 1d). `"mode"` in `.claude/spirit-of-fire.json`: `auto` (default), `light` or `full`. On `auto`, Cutter picks per request and says why in one line: light for UAT or tester feedback, bugs the user describes and small fixes on screens that work, or when the user is saving usage; full for new features, schema or API-contract changes, money, auth, undecided business rules and audits. With mixed signals he asks once per session whether the user is saving usage this week. A mixed batch goes light, with only the items that need planning sent to Jerome. Both modes read the same rules, memory, policies, decisions and system docs, so switching mid-project breaks nothing.
+- **Marines agent** `user-level/agents/marines.md` (Sonnet, effort medium). The Marines are no longer Cutter himself: they fix a whole batch from one quick-task file in one run (observed versus expected, failing test first, smallest change, mutation check), read by grep and line range, run only the item's test file while working and the gate once at the end, and do one browser pass over the changed screens. Items that need a schema or API-contract change, a new feature or an undecided rule are handed back under **Needs the Spartans**. Adapted from the `debugger` agent in davila7/claude-code-templates (MIT, see `THIRD_PARTY_NOTICES.md`).
+- **Pelican agent** `user-level/agents/pelican.md` (Sonnet, effort low), the light-mode reviewer: the diff only, each item's box, the gate once with output in a file, one own mutation check, a changed-lines pass, the browser only if the Marines did not run it. APPROVED or CHANGES REQUESTED. Protected-area items go to Douglas under **For Douglas**. Adapted from the `code-reviewer` agent in davila7/claude-code-templates (MIT).
+- **Light-batch template** `user-level/skills/sdd-marine/templates/light-batch.md`: one file per batch, one short block per item (observed/expected, where, `protected: yes|no`, boxes), **Needs the Spartans**, Result, Review.
+- Session brief prints `Mode: <auto|light|full>`.
+
+#### Changed (full mode is cheaper too)
+- `sdd-marine` rewritten for the Marines agent and batches (about 5 files per item; small fixes in a protected area only when marked `protected: yes`). Quick tasks now go to `requires-review/` for Pelican, and Cutter archives them on APPROVED.
+- **Fix rounds:** all findings go back in one Coder run; after a second CHANGES REQUESTED Cutter asks the user (one more round, leave it in `DECISIONS.md`, or split it) (`CPT_CUTTER.md` 2a, light mode step 4).
+- **Independent review:** one Douglas run at the end over the feature's whole diff, never a TASK file of its own (`sdd-plan`, `RULES.md`, brief template). A **re-review after fixes** checks only the fixes (`sdd-review` step 0, `douglas.md`).
+- **Gate output:** once per review round, quiet reporters, output in `.agents/tasks/evidence/TASK-N-gate.txt`, read only summary and failures, rerun only a failing file (`sdd-review` 2, `sdd-code` 4).
+- **Read narrow:** tasks name symbols or line ranges in **Files touched** (`sdd-plan`, `templates/task.md`); Coders read large files by range and, on a fix round, only the code the findings point at (`sdd-code` 1).
+- **Feedback planning:** Jerome groups a feedback batch by screen or area (usually 2 to 5 tasks for 10 items), never one task per item, and flags plain small fixes as light-mode work (`sdd-plan` 2).
+- `RULES.md`, `README.md` (crew table, **Light or full mode**, daily use), `serina.md` (cost table points at light mode), `usage-report.mjs` (Marines and Pelican named in reports), installer parts list.
+
+#### Upgrading from v0.6.2 or the first v0.6.3 build
+1. Run the installer with `-Update`. It adds `marines.md`, `pelican.md` and the light-batch template and replaces `CPT_CUTTER.md`, the skills and the session-brief hook (old copies kept as `.bak-<date-time>`).
+2. Your `.claude/spirit-of-fire.json` is kept. Without a `mode` line the brief shows `auto`; add `"mode": "light"` or `"full"` to fix the mode.
+3. Restart Claude Code so it loads the new agents.
+
+### Usage reports (Serina)
+
+The SDD promised to keep usage low (v0.3), but nothing measured it. Claude Code already logs every model call with its tokens; v0.6.3 reads those logs and shows where the usage went, per unit, mission, model, and file or command, so the SDD can be tested on real work and improved with evidence instead of guesses.
+
+#### New
+- **Script** `project-template/.claude/hooks/usage-report.mjs` (no packages): reads `~/.claude/projects/<project>/` (main sessions, subagent logs, and older inline sidechains), names each run by the Task call that started it, joins runs to `TASK-N` files in the depot, and writes `<depot>/usage/<date>-<label>/` with `report.html`, `usage.xlsx`, `missions.csv`, `items.csv`, `tasks.csv`, `summary.json` and `items.json`. `--pdf` prints the report through the browser-check harness. Options: `--last`, `--session`, `--since`, `--until`, `--label`, `--baseline`, `--project`, `--render`, `--top`.
+- **Attribution method:** totals are exact (from each call's `usage` record). Cost per file or command is estimated: the growth of the context between two calls is split over the tool results that arrived in between, by size, and each is charged for every later call that re-sent it. Context drops (compaction) start a new segment. The report shows how many tokens were traced.
+- **Serina** `user-level/agents/serina.md`, the Spirit of Fire's AI (Halo Wars). Haiku, effort low. Runs the script, reads only `summary.json`, writes `findings.md` (the biggest sinks and which SDD file to change, with the check that must not get weaker), and re-renders the report.
+- **Serina's guard** `project-template/.claude/hooks/serina-guard.mjs`: allows only `node .claude/hooks/usage-report.mjs` with its known options (no pipes, chaining, variables or `--out`), only writes to `findings.md` in a usage folder, and blocks reading `*.jsonl` logs. Fails closed if the file is missing.
+- **Command** `/usage-report` (skill `user-level/skills/usage-report/`), run by Cutter: `last` (default), `all`, `since`, `session`, `label`, `compare`, `pdf`, `quick`, and the steps for an A/B benchmark against plain Claude Code or another SDD version.
+- **Settings** (optional) `.claude/usage-report.json`: `weights` for weighted units and `modelWeights` per model.
+
+#### Changed
+- `CPT_CUTTER.md`: Serina in the crew table and a **Usage** mission (two table rows).
+- `README.md`: crew table, v0.6.3 summary, folder tree, daily use, hooks table, a **Usage reports (Serina)** section.
+- `project-template/.gitignore`: `.agents/usage/`.
+
+#### Not yet tested
+- Tested on Linux with generated logs in Claude Code's JSONL format (streamed messages split over several lines, subagent files with `agentId`, an inline sidechain without one), a generated depot, the A/B comparison, the Excel file (opened with openpyxl, formulas recalculated in LibreOffice, 0 errors), the PDF (Chromium), and the guard's allow and block rules. **Not yet run on real Claude Code logs or on Windows.** Claude Code's log format is not a documented interface and can change between versions: if a report shows mostly "Subagent" runs, or a low traced share, send the first lines of one log file with the bug report.
+
+#### Upgrading from v0.6.2
+1. Run the installer with `-Update` and the same choices you installed with. It adds `serina.md`, the `usage-report` skill and the two new hooks, and replaces `CPT_CUTTER.md` (old copy kept as `.bak-<date-time>`).
+2. Add `.agents/usage/` to your `.gitignore` (the installer keeps yours).
+3. Restart Claude Code so it loads Serina, finish a mission, then type `/usage-report`.
+
 ## v0.6.2: living system docs, kept by Isabel, 2026-11-30
 
 Specs and tasks describe a change at the moment it was planned and are not updated afterwards. `MEMORY.md` is capped at 800 words and gets trimmed. `DECISIONS.md` only records "leave it" choices and known limits, and `NOTEBOOK.md` is written only when you ask. So nothing held **how the app works now**, and agents asked questions you had already answered. v0.6.2 adds a living, indexed set of system docs, a new agent who keeps them, and a rule that every unit checks them before asking you anything.
