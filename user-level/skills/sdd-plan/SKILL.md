@@ -43,6 +43,8 @@ Folder: `.agents/specs/<request-name>/` (short kebab-case). Use the templates in
 
 ## 4. Open questions go back to the commander
 
+**Settled first.** Before you write a question, grep the `Q-` lines in `.agents/system/SYSTEM.md` for the area and a key word. A settled answer is not asked again: write it in the spec as a decision with its ID (`Settled (Q-007): ...`). Ask only when the request conflicts with it, as "conflicts with Q-007" with options.
+
 You cannot talk to the user. Anything that is the user's call (business rules, schema meaning, which of two valid options, cost, scope) goes in the spec under **Open questions** and in your report, in this shape so Cutter can ask it as a multiple-choice question:
 
 ```
@@ -52,7 +54,7 @@ Q1. <question>?
   Current plan assumes: <a or b, or "nothing yet">
 ```
 
-Stop after writing the spec when there are open questions. When Cutter sends the answers, record them in the spec under **Answers (user, <date>)** and continue. Do not create task files while questions are open; tasks built on a guess have to be rewritten.
+Stop after writing the spec when there are open questions. When Cutter sends the answers, record them in the spec under **Answers (user, <date>)**, in the user's words, and continue. Isabel copies these answers into the system docs as settled when the work is approved. Do not create task files while questions are open; tasks built on a guess have to be rewritten.
 
 ## 5. Write the task files
 

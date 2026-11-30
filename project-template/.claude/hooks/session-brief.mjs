@@ -6,6 +6,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveDepot, ensureBranchFolder, mapLines } from './depot.mjs';
+import { systemStatus, taskList } from './system-docs.mjs';
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 
@@ -101,6 +102,21 @@ if (memoryPath) {
   }
   if (!/Last IDs:/i.test(memory)) {
     out.push('', 'MEMORY.md has no "Last IDs" line (depot from before v0.5.3). Offer: label memory and decisions (CPT_CUTTER section 8, "Labeling an older depot").');
+  }
+}
+
+// System docs (.agents/system/): offer the seed when missing, /update-docs when approved tasks are not in them.
+// Only for a filled-in project (an unfilled RULES.md already sends the user to setup).
+if (rulesPath && !readFileSync(rulesPath, 'utf8').includes('sof:template')) {
+  try {
+    const system = systemStatus(depot);
+    if (!system.exists || (system.empty && system.unsynced.length)) {
+      out.push('', `${system.exists ? 'System docs are empty' : `No system docs (${depot.files.system})`} but the project has approved tasks. Offer once: "/update-docs seed" (Isabel builds PRD, business logic, TRD, app flow, design brief and schema from the specs, archived tasks and code).`);
+    } else if (system.unsynced.length) {
+      out.push('', `System docs behind: ${system.unsynced.length} approved task(s) not applied (${taskList(system.unsynced)}). Offer: /update-docs (Isabel).`);
+    }
+  } catch {
+    // a broken system folder never fails the session
   }
 }
 
