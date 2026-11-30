@@ -37,7 +37,8 @@ The brief gives the **options** (for example `--last --label sdd-run1`, or `--si
 | Tests & gate | full gate runs, verbose test output, repeated by Coder and Douglas | quiet reporters and "full gate once" (`sdd-code` 4, `sdd-review` 2) |
 | Browser checks | the review script, run by the Coder and again by Douglas | `sdd-review/references/review-script.md`, who owes the self-check (`sdd-code` 4) |
 | Agent reports | what each agent returns to Cutter | the "at most about 15 lines" rules in each agent file |
-| Many missions for small work | Jerome, a Coder and Douglas started for a change the Marines could do; one chain per UAT item | the Marines threshold in `CPT_CUTTER.md` section 2; batching related items into one task |
+| Many missions for small work | Jerome, a Coder and Douglas started for a change the Marines could do; one chain per UAT item; many fix and re-review rounds | light mode and its signals (`CPT_CUTTER.md` 1d); the 2-round cap and batched fixes (`CPT_CUTTER.md` 2a); fewer, grouped tasks (`sdd-plan` 2, feedback) |
+| Light mode | Marines and Pelican runs per batch, fix rounds between them | `sdd-marine`, `marines.md`, `pelican.md`; compare a light week with a full week (`/usage-report compare`) |
 | Model mix | Opus or Sonnet doing work a cheaper model could do | the `model:` line in an agent file; the effort that picks ODST or Alice (`CPT_CUTTER.md` 2a) |
 
 ## findings.md shape

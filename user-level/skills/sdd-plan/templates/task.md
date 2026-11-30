@@ -4,7 +4,7 @@
 **Findings closed:** <audit finding IDs, e.g. U1, U4, or "none">
 **Depends on:** TASK-<N-1>, or "nothing"
 **Suggested effort:** low / medium / high   (low or medium: the ODST builds it; high: Alice)
-**Files touched:** <exact paths, new and existing>
+**Files touched:** <exact paths, new and existing, with the symbols or line ranges to read, e.g. `src/pages/Orders.jsx: <OrderTable>, lines 120-260`>
 
 ## Context (from the spec)
 The 10 to 20 lines of the spec and plan this task needs, copied or tightly summarized: the decisions (P-numbers, answers), the contracts, the ripple rows and the check recipe steps that apply. The Coder (ODST or Alice) reads this instead of the whole spec, so for a low or medium task it must be enough on its own. Name the spec sections it came from, so a reviewer can check them.

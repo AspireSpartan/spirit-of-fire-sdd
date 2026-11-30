@@ -431,7 +431,7 @@ function weighted(byType, model) {
 }
 
 // ---------------------------------------------------------------- names, missions, tasks
-const NICE = { jerome: 'Jerome', alice: 'Alice', odst: 'ODST', douglas: 'Douglas', anders: 'Anders', isabel: 'Isabel', serina: 'Serina', explore: 'Explore', 'general-purpose': 'General purpose', plan: 'Plan' };
+const NICE = { jerome: 'Jerome', alice: 'Alice', odst: 'ODST', douglas: 'Douglas', anders: 'Anders', isabel: 'Isabel', serina: 'Serina', marines: 'Marines', pelican: 'Pelican', explore: 'Explore', 'general-purpose': 'General purpose', plan: 'Plan' };
 const nice = (t) => NICE[String(t).toLowerCase()] || String(t).replace(/(^|[-_\s])(\w)/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase());
 const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 300);
 
@@ -453,7 +453,7 @@ function nameRuns(runs) {
       byPrompt.get(`${r.sessionId}|${norm(r.firstPrompt)}`) || byPrompt.get(`*|${norm(r.firstPrompt)}`);
     if (call) { r.agent = nice(call.type); r.mission = call.description || ''; }
     else {
-      const m = r.firstPrompt.match(/\b(Jerome|Alice|ODST|Douglas|Anders|Isabel|Serina)\b/i);
+      const m = r.firstPrompt.match(/\b(Jerome|Alice|ODST|Douglas|Anders|Isabel|Serina|Marines|Pelican)\b/i);
       r.agent = m ? nice(m[1]) : 'Subagent';
       r.mission = '';
     }
@@ -560,7 +560,7 @@ function summarize({ runs, tasks, depot, logDirs: dirs }) {
     }
     for (const it of r.items) allItems.push({ ...it, agent: r.agent, task: r.task, session: r.sessionId.slice(0, 8) });
   }
-  const agentOrder = ['Cutter', 'Jerome', 'ODST', 'Alice', 'Douglas', 'Anders', 'Isabel', 'Serina'];
+  const agentOrder = ['Cutter', 'Marines', 'Pelican', 'Jerome', 'ODST', 'Alice', 'Douglas', 'Anders', 'Isabel', 'Serina'];
   const agentRows = [...agents.values()]
     .map((a) => ({ ...a, models: [...a.models].join(', '), share: pct(a.processed, total.processed), avgStartup: a.runs ? a.startup / a.runs : 0 }))
     .sort((x, y) => {
@@ -910,7 +910,7 @@ ${compareSection}
 </section>
 
 <section id="missions"><h2>Missions</h2>
-  <p class="lede">One row per run: the main session (Cutter, including any Marines work) and every agent he sent. “Process” is the share of that run spent on process rather than work.</p>
+  <p class="lede">One row per run: the main session (Cutter) and every agent he sent, including the Marines and Pelican in light mode. “Process” is the share of that run spent on process rather than work.</p>
   ${missionTable}
 </section>
 
@@ -924,7 +924,7 @@ ${compareSection}
     <li>Every model call in Claude Code's session logs records its tokens. Those totals are exact: ${fmt(T.processed)} tokens in ${fmt(T.calls)} calls, input + cache write + cache read + output.</li>
     <li>Which file or command caused them is estimated. Between two calls, the context grows by what arrived in between (tool results, messages). That growth is split over those results by size, and each result is charged once for every later call that re-sent it. ${fmt(T.attributed)} tokens (${pct(T.attributed, T.processed).toFixed(1)}%) were attributed this way; the rest (${fmt(T.residual)}) is rounding, context that shrank, and compaction.</li>
     <li>Cache reads are counted at full size in “tokens” and at ×${s.weights.weights.cache_read} in “weighted units”. Re-sent context is mostly cache reads, so it looks bigger in tokens than in weighted units.</li>
-    <li>Agent names come from the Task call that started each run. A run with no matching call is listed as “Subagent”. The main session is Cutter, and Marines work is part of it.</li>
+    <li>Agent names come from the Task call that started each run. A run with no matching call is listed as “Subagent”. The main session is Cutter. Before v0.6.3 the Marines were Cutter himself, so older Marines work is part of his row.</li>
     <li>Commands are shortened and obvious secrets (keys, tokens, passwords) are masked. Code and file contents are never copied into this report.</li>
     <li>Logs read from: ${s.logs.map((l) => `<code>${esc(l)}</code>`).join(', ')}. Depot: <code>${esc(s.depot)}</code>.</li>
   </ul>

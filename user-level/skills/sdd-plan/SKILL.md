@@ -30,6 +30,9 @@ Older projects may keep RULES/MEMORY/NOTEBOOK in `.agents/skills/` instead of `.
 ### Ripple check (before you plan any change to shared state)
 If the work changes a status value, an action name, a shared column, a settings key, an API field name or a uniqueness rule, **list everything that reads it** (grep backend, frontend, templates/PDF, email, trackers, dashboards, tests). Write that list in the plan and in each task that touches it, with what each reader needs. A change that looks local often breaks a reader nobody remembered; it is cheaper to find it here than in review.
 
+### Planning from feedback (UAT, testers, a bug list)
+Cutter sends feedback here only in full mode, or for the items that need planning. Group the items by screen or area into **as few tasks as hold together** (usually 2 to 5 for a batch of 10), never one task per item: each task costs a Coder start and a review start before any work. Keep the feedback IDs (UAT-04, DEV-09) in the task titles. An item that is a plain small fix with no decision in it: say in your report that it fits light mode, so Cutter can send it to the Marines instead.
+
 ### Planning from audit findings
 When a `<module>-review/spec.md` exists, it is the contract: plan one fix per finding (or group closely related ones), keep its IDs (U1, U2, ...) in the task files, and add a closing check for each finding. Take the audit's **Decisions (planner defaults)** into the spec unchanged unless the user's answers say otherwise. Fixes that came out of an audit are reviewed **independently** (see `sdd-review`), so make every task testable by someone who has not seen your reasoning.
 
@@ -60,7 +63,9 @@ Stop after writing the spec when there are open questions. When Cutter sends the
 
 Folder: `.agents/tasks/`, named `TASK-<N>_<short-name>.md`, numbered in execution order starting at `Highest TASK number + 1`. Use `templates/task.md`, and fill its **Context** block for every task: the spec and plan lines that task needs, so the Coder does not read the whole spec. Prefer fewer, coherent tasks over many small ones: each task costs a full agent start for the Coder and for Douglas. Each task should be small enough for one Coder session and have acceptance boxes a stranger could verify (a command and its expected result, a behavior in the browser, a grep that returns nothing). Put a **suggested effort** (low, medium, high) at the top of each task. Cutter uses it to pick the Coder: **low and medium go to the ODST** (a cheaper model), **high goes to Alice**. Mark high for protected areas, migrations, security, money, dates and time zones; a low or medium task must be buildable from its own Context block.
 
-Every task lists its **Tests to write** (its rows from the test plan: level and cases, 1 to 5 lines), and carries, as acceptance boxes (see `templates/task.md`): a **ripple check** when it changes shared state, **reproduce first** for a bug (the failing test, recorded), and a **mutation check** (undo the fix, a test fails, restore). The last task of a feature is usually an independent review task for Douglas (browser test plus acceptance pass).
+Every task lists its **Tests to write** (its rows from the test plan: level and cases, 1 to 5 lines), and carries, as acceptance boxes (see `templates/task.md`): a **ripple check** when it changes shared state, **reproduce first** for a bug (the failing test, recorded), and a **mutation check** (undo the fix, a test fails, restore). Do **not** write a review task: for a feature of 3 or more tasks Cutter sends Douglas once, at the end, for the independent review over the whole diff (RULES.md "Independent review").
+
+**Name the code, not only the file.** In each task's **Files touched** and Context, point at the symbols or line ranges the Coder needs (`RTWOController.php: store(), annexes()`, `RTWOFiling.jsx: lines 420-610, <AnnexList>`), so a large file is read by range, not whole, and not again on every fix round.
 
 ## 6. Update memory and report
 

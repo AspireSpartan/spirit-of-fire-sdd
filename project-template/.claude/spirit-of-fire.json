@@ -2,5 +2,6 @@
   "allowedBranches": ["main", "develop", "feature/*"],
   "notebookReminderTokens": 80000,
   "handoff": "gated",
+  "mode": "auto",
   "docsReminder": true
 }

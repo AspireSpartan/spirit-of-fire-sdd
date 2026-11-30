@@ -2,7 +2,7 @@
 
 <!-- sof:template — this line marks an unfilled template. The sdd-setup mission removes it when RULES.md is filled in. -->
 
-These bind Cpt. Cutter, the Marines, Jerome, Alice, the ODST, Douglas, Anders and Isabel. Every session. Fill in every `<...>` when you set up a project.
+These bind Cpt. Cutter, the Marines, Pelican, Jerome, Alice, the ODST, Douglas, Anders, Isabel and Serina, in light mode and full mode alike. Every session. Fill in every `<...>` when you set up a project.
 
 ## The stack is fixed
 
@@ -39,7 +39,7 @@ Change these only when a task file explicitly says so:
 - **Porting a change between branches** (user OK each time): commit on the source branch, `git diff <hash>~1 <hash>` (leave out `MEMORY.md` and `NOTEBOOK.md`) into a scratch file, check out the target, `git apply --check`, then `git apply`. Never cherry-pick or merge unless the user asks. Run the target's tests, update the target's own `MEMORY.md`, commit with "Re-applied by hand from <branch> (<hash>)".
 
 ## SDD flow
-`spec.md` → `plan.md` → `TASK-N` files → code → review. No task file, no code (Marines write a quick task file first).
+**Full mode:** `spec.md` → `plan.md` → `TASK-N` files → code → review. **Light mode:** one quick-task file per batch → code (Marines) → short review (Pelican). No task file, no code (Marines write a quick task file first).
 
 ## Testing standard
 - **Behavior, not appearance.** Every save path a task touches is exercised end to end and the effect is checked **where it lands**: another role's page, the database row, a login attempt, the PDF, the email. A label or icon test is not proof that a feature works.
@@ -53,7 +53,7 @@ Change these only when a task file explicitly says so:
 Before changing a status value, an action name, a shared column, a settings key, an API field name or a uniqueness rule, list **everything that reads it** (grep backend, frontend, templates/PDF, email, trackers, dashboards, tests) and write the list in the task file with what each reader needs. A change that looks local often breaks a reader nobody remembered.
 
 ## Independent review
-For a feature of **3 or more tasks**, and for the fixes that come out of an audit, the review is independent: Douglas (or any fresh session) gets only the spec, the task files and the diff, not the Coder's reasoning, re-tests every claim himself, and runs his own mutation checks. His verdict is APPROVED or CHANGES REQUESTED.
+For a feature of **3 or more tasks**, and for the fixes that come out of an audit, the review is independent (full mode only; **one** review run at the end over the feature's whole diff, not a TASK file of its own, and its findings go back in **one** fix run): Douglas (or any fresh session) gets only the spec, the task files and the diff, not the Coder's reasoning, re-tests every claim himself, and runs his own mutation checks. His verdict is APPROVED or CHANGES REQUESTED.
 
 ## Accepted decisions
 `.agents/supply/DECISIONS.md` lists what the user decided to leave as it is, and known limits. It has no cap and nothing in it is ever deleted: a changed decision gets a new entry and the old one is marked `superseded by D-n`. Check its Index before "fixing" something that looks like a gap, and add an entry when the user says "leave it".
