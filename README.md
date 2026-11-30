@@ -23,6 +23,15 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 
 **In one sentence:** you give the order, Cutter decides whether it runs in **light mode** (the Marines fix it, Pelican checks it) or **full mode** (Jerome plans, the ODST or Alice builds each task by its effort, Douglas reviews), and every job leaves a written record in the supply depot.
 
+> **New here?** Read [`QUICKSTART.md`](QUICKSTART.md): install, set up, and the four verbs, on one page.
+
+**New in v0.7** (see `CHANGELOG.md`): **four verbs, a script for the mechanical steps, and a Mac/Linux installer**, borrowing the best ideas from [OpenSpec](https://github.com/Fission-AI/OpenSpec) (ideas only, no code copied).
+- **The front door:** `/sof explore`, `/sof propose`, `/sof apply`, `/sof archive` (or just say the word). You no longer need to know the crew; Cutter picks the units underneath. **Explore** is new: Cutter thinks the idea through with you and writes no files and sends no agents until you say "propose", the cheapest place to find the hard questions.
+- **Doc deltas (full mode):** each task file says what it changes in the system docs as `ADDED` / `MODIFIED` / `REMOVED` / `SETTLED` blocks with `WHEN`/`THEN` scenarios. Jerome writes them, the Coder corrects them if the build differs, Douglas checks them.
+- **The `sof` script** (`node .claude/hooks/sof.mjs`, no packages, no tokens): `validate` checks task files before anyone builds from them, and `archive` writes approved tasks' Doc deltas into the system docs. **Isabel is now sent only for conflicts** (a section changed since the plan, a question already settled) and for tasks planned before v0.7.
+- **`install.sh`** for macOS and Linux, with the same questions, options and safety rules as `install.ps1`.
+- A guide to **benchmark Spirit of Fire against OpenSpec** on the same feature with `/usage-report --baseline` (`docs/benchmark-openspec.md`).
+
 **New in v0.6.3** (see `CHANGELOG.md`): **light mode, and usage reports kept by the Bridge Crew.**
 
 **Light mode** works the way [Ponytail](https://github.com/DietrichGebert/ponytail) does: one Coder, the smallest change, minimal file reading, a short check. Use it when the app already works and you hand Cutter UAT feedback or a list of bugs, or when you are saving usage this week. The **Marines** (now their own agent) fix the whole batch from **one quick-task file** in one run, and **Pelican** gives it one short review. There is no spec, no task per item, no separate review task and no docs pass per batch. Light mode reads the same rules, decisions and system docs and writes the same task files as **full mode** (the whole crew), so you can switch mid-project and nothing breaks. Set `"mode"` in `.claude/spirit-of-fire.json` to `auto` (default: Cutter picks per request and asks once whether you are saving usage), `light` or `full`, or just say "light mode". **Full mode got cheaper too:** tasks name the exact code to read, the gate runs once per round with its output in a file, all review findings go back in one fix run, a re-review checks only the fixes, and after two rounds Cutter asks you before a third. On the real UAT week that drove this change (509M tokens), one feedback batch became 12 planned tasks, and two of them (an extra independent-review task and one fix-heavy task) used 48% of the usage. See **Light or full mode** below.
@@ -58,11 +67,14 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 ```
 Spirit-of-Fire-SDD/
 ├── README.md                  ← you are here
+├── QUICKSTART.md              ← one page: install, set up, the four verbs
 ├── THIRD_PARTY_NOTICES.md     ← what was adapted from other projects, and their licenses (copies in licenses/)
-├── install.ps1                ← asks: global or project only, where the depot lives, and which parts to skip; then copies (never overwrites; -Update replaces framework files after a backup)
-├── user-level/                ← install ONCE for your Windows user; shared by all projects
+├── install.sh                 ← the same installer for macOS and Linux (bash; needs Node.js for the hooks)
+├── docs/benchmark-openspec.md ← how to compare Spirit of Fire and OpenSpec on the same feature
+├── install.ps1                ← Windows; asks: global or project only, where the depot lives, and which parts to skip; then copies (never overwrites; -Update replaces framework files after a backup)
+├── user-level/                ← install ONCE for your user; shared by all projects
 │   ├── agents/                    jerome.md, alice.md, odst.md (low/medium tasks), douglas.md (reviews and audits), anders.md (research, skill vetting), isabel.md (system docs), bridge-crew.md (usage reports), marines.md + pelican.md (light mode)
-│   ├── skills/                    sdd-setup, sdd-audit, sdd-plan, sdd-code, sdd-review (+ standard review script, demo tour), sdd-marine (+ light-batch template), sitrep, update-docs (/update-docs), usage-report (/usage-report), find-skills (Anders only), unslop (Coders, UI work only)
+│   ├── skills/                    sof (the four verbs: /sof explore, propose, apply, archive), sdd-setup, sdd-audit, sdd-plan, sdd-code, sdd-review (+ standard review script, demo tour), sdd-marine (+ light-batch template), sitrep, update-docs (/update-docs), usage-report (/usage-report), find-skills (Anders only), unslop (Coders, UI work only)
 │   └── tools/
 │       ├── pw-harness/            browser checks: package.json (exact pins), smoke.cjs, HARNESS.md template
 │       └── skillspector/          SKILLSPECTOR.md (guide: install SkillSpector by hand) + scan-skill.mjs (the one command Anders may run)
@@ -74,6 +86,7 @@ Spirit-of-Fire-SDD/
     │   ├── settings.json          turns on the session brief, branch guard and the two reminders
     │   ├── spirit-of-fire.json    YOUR settings: allowed branches, notebook reminder level, hand-off mode, depot
     │   └── hooks/
+    │       ├── sof.mjs                `sof validate` (checks task files) and `sof archive` (writes Doc deltas into the system docs)
     │       ├── session-brief.mjs      session start: branch, depot map, notebook "In progress"/"Next"
     │       ├── depot.mjs              works out where the depot is (project or global, which branch)
     │       ├── branch-guard.mjs       blocks push/merge/PR to branches not on your list
@@ -95,7 +108,7 @@ Spirit-of-Fire-SDD/
         └── tasks/                 TASK-N files → requires-review/ → archive/
 ```
 
-**Why two parts?** The Spartans and their skills are the same in every project, so they live in your user folder (`C:\Users\<you>\.claude\`). Each project only brings its own supply depot, because rules and memory are different per project.
+**Why two parts?** The Spartans and their skills are the same in every project, so they live in your user folder (`C:\Users\<you>\.claude\` on Windows, `~/.claude/` on macOS and Linux). Each project only brings its own supply depot, because rules and memory are different per project.
 
 ---
 
@@ -119,6 +132,14 @@ Open PowerShell in this folder and run:
 ```powershell
 .\install.ps1
 ```
+
+**On macOS or Linux**, open a terminal in this folder and run:
+
+```bash
+./install.sh
+```
+
+It asks the same questions and has the same options in lower case (`--scope global|project`, `--project <path>`, `--depot project|project-ignored|global`, `--depot-name`, `--skip agents,skills,commander,hooks,depot,gitignore,browser`, `--update`; `./install.sh --help` lists them). Global installs go to `~/.claude/`, the global depot to `~/.claude/spirit-of-fire/<owner-repo>/`. It needs bash 3.2 or newer (the one macOS ships is fine) and Node.js for the hooks. The rest of this section shows the Windows paths and option names; the Mac/Linux ones match.
 
 It asks five questions, then shows a preview before it copies anything. **Every question has a Skip choice**, for when you already have your own setup for that part:
 
@@ -249,6 +270,10 @@ You talk to Cutter as usual. He decides who takes the job and tells you in one l
 
 | You say | What happens |
 |---|---|
+| `/sof explore <idea>` / "let's think this through" | **Cutter alone**: questions, options and risks with you; no files, no agents. Ends each turn with Settled / Open / Next. Say "propose" when ready. |
+| `/sof propose` / "plan it" | Light: Cutter writes the quick task. Full: **Jerome** writes the spec and tasks (with Doc deltas), checked by `sof validate`. |
+| `/sof apply` / "build it" | Marines then Pelican (light), or the ODST or Alice then Douglas per task (full). |
+| `/sof archive` / "archive it" | The `sof` script files the approved tasks and writes their Doc deltas into the system docs. **Isabel** only for conflicts. |
 | "Set up this project" / "first mission" | **Jerome** inspects the code and fills in `RULES.md`, `MEMORY.md` and the `CLAUDE.md` header for you to review (`sdd-setup`). Also works for moving an older project's `CLAUDE.md` / `.agents` into this layout. |
 | "The save button on the profile page is misaligned" | **Marines**: Cutter writes a one-page quick task, the Marines fix and test it, **Pelican** checks it, Cutter archives it. |
 | "Here's the UAT feedback" / "I found these bugs" | On `auto`, usually **light mode**: one quick task for the whole batch → **Marines** → **Pelican**. Items that need planning go to Jerome. |
@@ -265,7 +290,7 @@ You talk to Cutter as usual. He decides who takes the job and tells you in one l
 | "Write the notebook" | Cutter writes the session handoff (only when you ask). |
 | "Demo the whole app, two rounds, one window" | **Douglas** runs a guided, visible tour (`sdd-review/references/demo-tour.md`): one browser, signing out and in between roles, with a caption on screen. |
 | "Leave it for now" | Cutter records it in `DECISIONS.md` so nobody "fixes" it later. |
-| `/update-docs` (or yes to Cutter's "Update the system docs?") | **Isabel** applies the approved tasks to the system docs and saves the questions you answered as settled. `/update-docs settle` records one answer, `/update-docs seed` builds the docs for an existing project once, `/update-docs export` writes Word (.docx) copies. |
+| `/update-docs` | Runs `sof archive` first; **Isabel** handles what it cannot (conflicts, tasks planned before v0.7) and saves the questions you answered as settled. `/update-docs settle` records one answer, `/update-docs seed` builds the docs for an existing project once, `/update-docs export` writes Word (.docx) copies. |
 | `/usage-report` (or "how much did that cost?") | The **Bridge Crew** run the usage report on the latest session and writes findings: where the tokens went and what to change. `/usage-report all`, `since <date>`, `label <name>`, `compare <folder>`, `pdf`, or `quick` (the script alone). |
 | `/sitrep` | A status report any time: branch, hand-off mode, uncommitted work, open tasks, tasks waiting for review, next step. |
 | "How does X behave in version Y?" / "Find a skill for Z" | **Anders** researches, or finds and vets candidate skills, and writes a report in `.agents/research/`. You approve each skill by name and commit; then Cutter installs it. |
@@ -351,8 +376,8 @@ Specs and tasks describe one change at the moment it was planned; they are not u
 
 - **Read by index, never whole.** Agents grep `SYSTEM.md` for the area (`|orders|`) and open only that section by ID, the same way `DECISIONS.md` works. A section is about 300 words at most.
 - **Check before asking.** Before any unit (Cutter included) asks you about the product, its rules, flows, look or data, it greps the `Q-` lines. A settled answer is followed and cited (`settled, Q-007`). If a new order conflicts with one, Cutter asks whether it replaces it; the old answer is then marked `superseded`, never deleted.
-- **Only Isabel writes them.** She runs on Haiku at low effort and reads only the archived task files and the sections they touch, so a sync is cheap. A guard hook limits her to `.md` files in the system folder, with no shell and no web. Everyone else proposes text in their report.
-- **When:** after Douglas approves a task, Cutter offers "Update the system docs? (Isabel)" (in auto mode he sends her as the last step). The docs reminder hook does the same when an approval happened mid-session. Tasks that change nothing doc-worthy wait for the next sync. Quick fixes are not counted.
+- **Written by a script, and Isabel for the hard parts.** Since v0.7 each full-mode task carries **Doc deltas** (ADDED / MODIFIED / REMOVED / SETTLED blocks with WHEN/THEN scenarios), and `/sof archive` runs `node .claude/hooks/sof.mjs archive`, which writes them in with no agent: a new section with the next `S-n`, a section rewritten in place, a section marked removed (its ID stays), a settled `Q-n`, the Index, `Last IDs` and `Synced tasks`. A task is applied all or nothing. When a section changed since the plan (the MODIFIED block names its base task), or an added section or settled question already exists, the script writes nothing for that task and lists it for **Isabel**, who runs on Haiku at low effort. A guard hook limits her to `.md` files in the system folder, with no shell and no web. Everyone else proposes text in their report.
+- **When:** after Douglas approves a task, Cutter offers "Archive it?" (in auto mode he runs it as the last step). The docs reminder hook does the same when an approval happened mid-session. Tasks that change nothing doc-worthy wait for the next sync. Quick fixes are not counted.
 - **Word copies:** `/update-docs export` runs `node .claude/hooks/system-docx.mjs` and writes `.agents/system/export/<DOC>.docx` (headings, lists, tables), with no packages to install. The Markdown stays the source of truth, because agents can search Markdown cheaply and cannot search a .docx; edits made in Word are not read back.
 - **Existing project:** after upgrading, type `/update-docs seed` once. Isabel builds the docs from your specs, archived tasks, `RULES.md`, `DECISIONS.md` and migrations, with a source line per section and `UNSURE:` where the code and the specs disagree.
 
@@ -383,7 +408,7 @@ Hooks are small scripts Claude Code runs by itself at certain moments. They work
 | **Anders guard** (v0.6, in `anders.md`, runs only for Anders) | Before Anders runs a command or writes a file | **Blocks** every shell command except the SkillSpector scan script, and every write except an `.md` report in a research folder. If the guard file is missing, it blocks everything. |
 | **Isabel guard** (v0.6.2, in `isabel.md`, runs only for Isabel) | Before Isabel writes a file or runs a command | **Blocks** every shell command, and every write except an `.md` file directly in the system folder. If the guard file is missing, it blocks everything. |
 | **Bridge Crew guard** (v0.6.3, in `bridge-crew.md`, runs only for the Bridge Crew) | Before the Bridge Crew run a command, reads or writes a file | **Blocks** every shell command except `node .claude/hooks/usage-report.mjs` with its known options, every write except `findings.md` in a usage report folder, and reading the raw session logs. If the guard file is missing, it blocks everything. |
-| **Docs reminder** (v0.6.2) | Each time you send a message | When a task has **just been approved** and is not in the system docs yet, Cutter asks you once: "Update the system docs now?" He sends Isabel only if you say yes. The session brief also says when the docs are behind or still empty. Turn it off with `"docsReminder": false` in `spirit-of-fire.json`. |
+| **Docs reminder** (v0.6.2) | Each time you send a message | When a task has **just been approved** and is not in the system docs yet, Cutter asks you once: "Archive it now?" He runs `sof archive` only if you say yes (Isabel only for conflicts). The session brief also says when the docs are behind or still empty. Turn it off with `"docsReminder": false` in `spirit-of-fire.json`. |
 | **Notebook reminder** | Each time you send a message | When the conversation's context passes `notebookReminderTokens`, Cutter asks you **once** per session: "Context is getting full. Want me to write the notebook now?" He writes it only if you say yes. |
 
 **Choosing `notebookReminderTokens`:** this is a cost setting, not a context-window setting. Every message re-sends the whole conversation, so a long session costs more with every turn. The default, 80,000, asks you to write the notebook and start fresh well before the session gets expensive. Raise it only if you often lose useful context; keep it far below your context window, even with a 1,000,000-token window.
@@ -470,7 +495,9 @@ Most usage comes from re-reading: every message re-sends the whole conversation,
 5. **Let the ODST take the low and medium tasks.** They run on Haiku, which costs a fraction of Sonnet, and that is most of the building. Keep Alice for high effort.
 6. **Use high effort only for risky work** (protected areas, money, migrations, security, dates).
 7. **Add skills only through Anders**, and prefer small skills: a skill's description sits in every session, and its body is read every time an agent loads it.
-8. **Answer a design question once.** Let Isabel record it as settled (`/update-docs` after approval, or `/update-docs settle`). Agents then grep one index line instead of asking you, or re-reading old specs, again.
+8. **Answer a design question once.** It is recorded as settled (a `SETTLED` line in the task, written by `/sof archive`, or `/update-docs settle`). Agents then grep one index line instead of asking you, or re-reading old specs, again.
+9. **Explore before you propose.** `/sof explore` is one conversation with no agent starts; a question found there costs nothing, the same question found in review costs a fix round (two agent starts).
+10. **Archive with the script.** `/sof archive` writes approved tasks into the system docs for free; Isabel runs only when it reports a conflict.
 
 To see the effect, run `/context` at the start of a session and check `/usage` before and after a mission.
 

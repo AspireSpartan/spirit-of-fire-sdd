@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.7: four verbs, the sof script, Doc deltas, and install.sh, 2026-11-30
+
+Ideas borrowed from [OpenSpec](https://github.com/Fission-AI/OpenSpec) after a side-by-side comparison (ideas only, no code copied; see `THIRD_PARTY_NOTICES.md`). The aim: easier to use, and less usage by moving mechanical work from agents to a script.
+
+### New
+- **Four verbs, one front door** (`user-level/skills/sof/SKILL.md`, `CPT_CUTTER.md` section 0): `/sof explore`, `/sof propose`, `/sof apply`, `/sof archive` (or the plain words). They sit on top of the crew and work in light and full mode; the user no longer needs to know who Jerome or Douglas is. `/sof validate` and `/sof status` are helpers.
+- **Explore step:** Cutter thinks an idea through with the user (questions, options, risks), reading as little as possible, and **writes no files and sends no agents** until the user says "propose". Every turn ends with Settled / Open / Next; the Settled list goes to Jerome as the user's decisions.
+- **Doc deltas** in full-mode task files (`sdd-plan/templates/task.md`): `ADDED <doc>|<area>: <title>`, `MODIFIED S-n (base TASK-m): <title>`, `REMOVED S-n: <reason>` and `SETTLED <doc>|<area>: <question> -> <answer>`, with `#### Scenario:` / `- WHEN` / `- THEN` blocks (required for prd, logic and flow sections). Jerome writes them; the Coder corrects them when the build differs; Douglas checks them before APPROVED. Light mode does not use them.
+- **`sof` script** `project-template/.claude/hooks/sof.mjs` (Node, no packages, no tokens; works with the project and the global depot):
+  - `validate [TASK-N ...]`: checks headings, effort, files touched, acceptance boxes and the Doc deltas format, and warns when a MODIFIED section changed since its base. Jerome runs it before "Done planning.", the Coder after a change to the deltas.
+  - `archive [TASK-N ...]` (default: every approved task not yet in the docs): requires the Review verdict APPROVED, moves the task to `archive/<feature>/` if it is not there yet, and writes its deltas into the system docs: new `S-n` and `Q-n` entries with Index lines, sections rewritten in place with their `Changed:` line, removed sections marked `(removed)` (IDs are never reused), `Last IDs` and `Synced tasks`. One task is applied all or nothing. `--dry-run` shows the changes.
+  - Exit codes: 0 done, 1 fix the task file, 2 some tasks need Isabel (listed under "For Isabel").
+- **`install.sh`** for macOS and Linux (bash 3.2+): the same questions, options (`--scope`, `--project`, `--depot`, `--depot-name`, `--skip`, `--update`, `--user-level`), preview, never-overwrite and `--update` backup rules, global depot copy, `settings.local.json`, `.gitignore`, `CLAUDE.md` loader lines and the pinned browser-check harness (finds Playwright's cached Chromium in `~/Library/Caches/ms-playwright` or `~/.cache/ms-playwright`).
+- **`QUICKSTART.md`**: install, set up, the four verbs and five usage habits on one page.
+- **`docs/benchmark-openspec.md`**: how to run the same feature through OpenSpec and Spirit of Fire in two worktrees and compare them with `/usage-report --baseline`, with hidden checks for quality.
+
+### Changed
+- **Isabel is sent only for what the script cannot do:** conflicts (a section changed since the plan, an added section or settled question that already exists, a missing section), tasks planned before v0.7, settle and seed. New mission `conflict` in `isabel.md`; `update-docs` runs `sof archive` first.
+- **Gated hand-off after APPROVED** is now "Archive it? (sof applies its Doc deltas, no agent)" instead of "Update the system docs? (Isabel)"; the docs reminder and the session brief say the same. In auto mode `sof archive` is the last step of the chain.
+- "Only Isabel writes the system docs" is now "only Isabel and `sof archive`" (`RULES.md`, `CPT_CUTTER.md` 8b, the system doc headers).
+- `sdd-plan` (Doc deltas, validate before reporting), `sdd-code` (keep the deltas true), `sdd-review` (check the deltas), `RULES.md` (SDD flow; `wc -w` for the word count on Mac/Linux), `README.md` (v0.7 summary, Mac/Linux install, four verbs in Daily use, usage habits 9 and 10), installer parts list.
+
+### Upgrading from v0.6.3
+1. Run the installer with `-Update` (Windows) or `./install.sh --update` (Mac/Linux). It adds the `sof` skill and `sof.mjs`, and replaces `CPT_CUTTER.md`, the skills, `isabel.md` and the reminder hooks (old copies kept as `.bak-<date-time>`). Your `RULES.md` and system docs are kept: the new rule lines are in the template `RULES.md` if you want to copy them.
+2. Tasks planned before v0.7 have no Doc deltas section. `sof archive` moves them as before and lists them for Isabel, who syncs them the old way. New tasks from Jerome get the deltas.
+3. Restart Claude Code so it loads the new skill.
+
 ## v0.6.3: light mode, and usage reports kept by the Bridge Crew, 2026-11-30
 
 ### Light mode (Marines and Pelican)

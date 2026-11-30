@@ -1,9 +1,9 @@
 // Spirit of Fire: docs reminder (UserPromptSubmit hook), the system-docs cousin of the notebook reminder.
 // When a task has been approved (its file moved to the archive) and Isabel has not applied it
-// to the system docs yet, Cpt. Cutter is told once to offer /update-docs.
+// to the system docs yet, Cpt. Cutter is told once to offer to archive it (sof archive; Isabel only for conflicts).
 // The first prompt of a session only records what is already unsynced (the session brief has
 // reported that); after that it reminds again each time a newly approved task appears.
-// It only reminds; Isabel is sent only on the user's yes (or as the last step of an auto chain).
+// It only reminds; sof archive runs only on the user's yes (or as the last step of an auto chain).
 // Turn it off with "docsReminder": false in .claude/spirit-of-fire.json.
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,8 +37,8 @@ try {
     `DOCS REMINDER: newly approved and not yet in the system docs: ${taskList(fresh)}` +
       (status.unsynced.length > fresh.length ? ` (${status.unsynced.length} unsynced in all)` : '') + '. ' +
       'Cpt. Cutter: after answering, ask the user once: "' + taskList(fresh) +
-      ' was approved. Update the system docs now? (Isabel, /update-docs; it is a short, cheap mission)". ' +
-      'Send Isabel only on a yes. If the task changed nothing doc-worthy (a refactor, a test, a style tweak), say so: it can wait and go with the next /update-docs.'
+      ' was approved. Archive it now? (applies its Doc deltas to the system docs with a script, no agent)". ' +
+      'On a yes run: node .claude/hooks/sof.mjs archive. Send Isabel only for the lines it prints under "For Isabel" (update-docs skill).'
   );
 } catch {
   // never block the user's prompt

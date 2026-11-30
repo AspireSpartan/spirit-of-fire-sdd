@@ -1,6 +1,6 @@
 # Design brief
 
-Holds the look and feel: design direction, components, layout, copy tone and accessibility. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|design|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel writes it.
+Holds the look and feel: design direction, components, layout, copy tone and accessibility. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|design|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel and `sof archive` write it.
 
 Typical sections: Direction / Components / Layout / Copy tone / Accessibility.
 

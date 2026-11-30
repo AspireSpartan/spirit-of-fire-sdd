@@ -39,7 +39,7 @@ Change these only when a task file explicitly says so:
 - **Porting a change between branches** (user OK each time): commit on the source branch, `git diff <hash>~1 <hash>` (leave out `MEMORY.md` and `NOTEBOOK.md`) into a scratch file, check out the target, `git apply --check`, then `git apply`. Never cherry-pick or merge unless the user asks. Run the target's tests, update the target's own `MEMORY.md`, commit with "Re-applied by hand from <branch> (<hash>)".
 
 ## SDD flow
-**Full mode:** `spec.md` → `plan.md` → `TASK-N` files → code → review. **Light mode:** one quick-task file per batch → code (Marines) → short review (Pelican). No task file, no code (Marines write a quick task file first).
+**Full mode:** `spec.md` → `plan.md` → `TASK-N` files (with Doc deltas, checked by `sof validate`) → code → review → `sof archive`. **Light mode:** one quick-task file per batch → code (Marines) → short review (Pelican). No task file, no code (Marines write a quick task file first).
 
 ## Testing standard
 - **Behavior, not appearance.** Every save path a task touches is exercised end to end and the effect is checked **where it lands**: another role's page, the database row, a login attempt, the PDF, the email. A label or icon test is not proof that a feature works.
@@ -62,14 +62,14 @@ For a feature of **3 or more tasks**, and for the fixes that come out of an audi
 `.agents/system/` is the living record of how the app works: `PRD.md`, `BUSINESS_LOGIC.md`, `TRD.md`, `APP_FLOW.md`, `DESIGN_BRIEF.md`, `SCHEMA.md`, indexed by `SYSTEM.md` (`S-n|doc|area|TASK-n: ...` for sections, `Q-n|doc|area|TASK-n: question → answer` for settled design questions).
 - **Read by index, never whole.** Grep `SYSTEM.md` for the area or a word (plain text, not a regex), then open only the section you need by ID (`## S-014|`, read to the next `## `).
 - **Check before you ask.** Before raising a question about the product, its rules, flows, look or data, grep the `Q-` lines. A settled answer is the user's decision: follow it and cite it (`settled, Q-007`). If the work seems to need a different answer, raise it as "conflicts with Q-007" with options; never override it silently.
-- **Only Isabel writes it**, after a task is approved or the user settles a question. Everyone else proposes text in their report. If the docs and the code disagree, the code and the approved task win; report the gap so Isabel fixes the docs.
+- **Only Isabel and the `sof archive` script write it.** Full-mode tasks say what they change in the docs in their **Doc deltas** block (ADDED / MODIFIED / REMOVED / SETTLED, with WHEN/THEN scenarios); after approval `node .claude/hooks/sof.mjs archive` writes them in, and Isabel resolves only what it cannot (conflicts, older tasks) and settles answers given outside a feature. Everyone else proposes text in their report. If the docs and the code disagree, the code and the approved task win; report the gap so Isabel fixes the docs.
 
 ## Memory and notebook
 
 **IDs and tags.** Every memory line and every decision carries a label: `[M-042|auth|TASK-52]` in `MEMORY.md`, `D-017|auth|TASK-52` in `DECISIONS.md` (ID, one short area word, the task or `-`). IDs never change and are never reused, also after a line moves to the archive. Take the next ID from `Last IDs: M-n, D-n` near the top of `MEMORY.md` and update it in the same write. Task lines under **Open work** are labeled by their `TASK-N`. Point between files by ID (`see D-017`, `Related: M-042`) instead of copying text.
 
 **`MEMORY.md`: project state, max 800 words.** Every unit reads it at the start of every mission, so its size is paid many times.
-- Check the word count before and after every write (PowerShell: `(Get-Content .agents/supply/MEMORY.md -Raw).Split().Count`). Never go over 800.
+- Check the word count before and after every write (PowerShell: `(Get-Content .agents/supply/MEMORY.md -Raw).Split().Count`; Mac or Linux: `wc -w .agents/supply/MEMORY.md`). Never go over 800.
 - Keep `Highest TASK number: N` near the top; update it with every new task.
 - One fact per line, about 200 characters max. Results, numbers and evidence go in the task file, never here.
 - While a feature is open: one line per task under it in **Open work**, at most about 20 words (`TASK-N short name: status`). When the feature is approved: replace those lines with one labeled line under **Finished**.

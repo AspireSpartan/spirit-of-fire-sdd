@@ -125,7 +125,7 @@ if (rulesPath && !readFileSync(rulesPath, 'utf8').includes('sof:template')) {
     if (!system.exists || (system.empty && system.unsynced.length)) {
       out.push('', `${system.exists ? 'System docs are empty' : `No system docs (${depot.files.system})`} but the project has approved tasks. Offer once: "/update-docs seed" (Isabel builds PRD, business logic, TRD, app flow, design brief and schema from the specs, archived tasks and code).`);
     } else if (system.unsynced.length) {
-      out.push('', `System docs behind: ${system.unsynced.length} approved task(s) not applied (${taskList(system.unsynced)}). Offer: /update-docs (Isabel).`);
+      out.push('', `System docs behind: ${system.unsynced.length} approved task(s) not applied (${taskList(system.unsynced)}). Offer: /sof archive (a script applies their Doc deltas; Isabel only for conflicts).`);
     }
   } catch {
     // a broken system folder never fails the session

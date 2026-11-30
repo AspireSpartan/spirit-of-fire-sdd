@@ -1,6 +1,6 @@
 # Technical requirements
 
-Holds architecture, modules, integrations, APIs, security, performance and environments. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|trd|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel writes it.
+Holds architecture, modules, integrations, APIs, security, performance and environments. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|trd|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel and `sof archive` write it.
 
 Typical sections: Architecture / Module: <name> / Integration: <service> / API: <area> / Security / Environments.
 

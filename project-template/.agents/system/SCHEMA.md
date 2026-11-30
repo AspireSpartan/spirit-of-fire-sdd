@@ -1,6 +1,6 @@
 # Schema
 
-Holds the backend data: tables or collections, key fields, relations, constraints, enums and migrations of note. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|schema|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel writes it.
+Holds the backend data: tables or collections, key fields, relations, constraints, enums and migrations of note. Part of the system docs: **find sections through the Index in `SYSTEM.md`** (`|schema|`), then open only the one you need here by ID (`## S-n|`). Do not read this file whole. Only Isabel and `sof archive` write it.
 
 Typical sections: Table: <name> (one section per table or collection) / Enums / Relations overview.
 

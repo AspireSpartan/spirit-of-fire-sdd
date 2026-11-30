@@ -35,6 +35,23 @@ From the spec's test plan, 1 to 5 lines: `<level: unit / integration / browser>:
 - [ ] Formatter and linter pass on touched files.
 - [ ] **Browser check** (UI tasks): standard review script run per the project's browser-check page on <routes> for <roles>; summary in Result, evidence in the evidence folder; 0 NEW axe, 0 console errors, no sideways scroll, Tab-out-of-Modal pass on <overlays> (or each failure listed as a finding).
 
+## Doc deltas
+(Full mode. What this task changes in the system docs, so `sof archive` applies it after approval with no agent. Write `none` when nothing is doc-worthy (a refactor, a test, a style tweak). One `###` block per change; `<doc>` is prd, logic, trd, flow, design or schema. A body is the section's whole current truth after this task, about 300 words at most. prd, logic and flow sections need at least one scenario. MODIFIED names the section's last `Changed:` task as its base (`seed` if none), so a section changed by someone else since the plan is caught. The Coder updates these blocks if the build differs from the plan.)
+
+### ADDED <doc>|<area>: <section title>
+<short lines or a small table: the rule, flow or data as it will be>
+
+#### Scenario: <name>
+- WHEN <condition>
+- THEN <outcome>
+
+### MODIFIED S-<n> (base TASK-<m>): <section title>
+<the whole new body of that section; it replaces the old one>
+
+### REMOVED S-<n>: <why it no longer applies>
+
+### SETTLED <doc>|<area>: <question the user answered> -> <their answer, in their words>
+
 ## Notes for Coder
 Gotchas. Existing code to copy the style of. What not to touch.
 UI build or rebuild: `Skills: unslop` and `Direction: <the five lines, or keep the existing brand>`.
