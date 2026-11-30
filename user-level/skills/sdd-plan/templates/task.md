@@ -37,6 +37,7 @@ From the spec's test plan, 1 to 5 lines: `<level: unit / integration / browser>:
 
 ## Notes for Coder
 Gotchas. Existing code to copy the style of. What not to touch.
+UI build or rebuild: `Skills: unslop` and `Direction: <the five lines, or keep the existing brand>`.
 UI task: name the routes, roles and overlays the browser check must cover. If the Coder cannot run the browser check, Result says exactly `Browser: NOT RUN (<reason>)` and the box stays open.
 
 ## Result

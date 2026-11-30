@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.6.1: the unslop skill for frontend work, 2026-11-30
+
+The Coders now have a design pass for UI. v0.6.1 adds a pinned, modified copy of the `unslop` skill by Damir Sokolovsky ([heydamir/unslop](https://github.com/heydamir/unslop), CC BY 4.0, commit `620163eedb3529d9cd23a3994ed8d287d06f760d`). It finds AI-looking UI (purple gradients, glows, gradient text, emoji labels, shouty copy, uneven spacing) and fixes spacing, color, icons, copy, type, layout, details, visuals and motion in that order. Alice, the ODST and the Marines load it **only** when a task builds or rebuilds a screen, page, component or its styles, so it costs nothing on other work.
+
+### New
+- **Skill** `user-level/skills/unslop/` (`SKILL.md` and six reference files). An "In Spirit of Fire" section on top says who loads it and when, that the task, `RULES.md`, `DECISIONS.md`, policies and the project's design system win over it, that only the task's screens change, that the Coders never stop to wait for the user (they take the Direction from the task's Notes or work in polish mode), that fonts, brand colors, product copy, new UI libraries and generated images need the task to say so, and which reference files to open when. The Coder records one line in Result: `unslop: <full / polish / no slop>, <n> signs fixed, left: ...`.
+- **License** `licenses/CC-BY-4.0-heydamir-unslop.txt`, and an entry in `THIRD_PARTY_NOTICES.md` listing what was changed and left out.
+
+### Left out of the copy, on purpose
+- The scripts (live-site snapshot, story video), the story video section, the Codex config, the example images (about 1.3 MB) and the tests. The Coders always work on the project's own code, and the package stays small. The skill text was read in full and the scripts were checked before they were dropped: no install steps, no network calls beyond a local Playwright browser, nothing that reads keys or secrets.
+
+### Changed
+- `alice.md`: loads `unslop` on any UI build or rebuild; on a new screen that also uses `frontend-design`, unslop's audit and Checklist are the finishing pass.
+- `odst.md`: `unslop` is the one skill the ODST loads without the Notes naming it, on UI build or rebuild only, never on a one-line tweak.
+- `sdd-marine`: a quick task that builds or rebuilds a screen or component loads `unslop` in polish mode.
+- `jerome.md` and `sdd-plan/templates/task.md`: a UI build or rebuild task gets `Skills: unslop` and a `Direction:` line (the five lines, or "keep the existing brand"). Jerome does not load the skill himself.
+- `README.md`: v0.6.1 summary and the skills list.
+
+### Not yet tested
+- The skill has not been run by the Coders on a real project yet. Try it on one UI task first and check the Result line and the screen.
+
+### Upgrading from v0.6
+1. Run the installer with `-Update` and the same choices you installed with. It adds `skills/unslop/` and replaces `alice.md`, `odst.md`, `jerome.md`, `sdd-marine` and the task template (old copies kept as `.bak-<date-time>`). Nothing in your depot changes.
+2. If you installed unslop before as a plugin or in `~/.claude/skills/unslop`, remove one of the two copies so the Coders load the Spirit of Fire one.
+
 ## v0.6: a second check for suspicious skills with SkillSpector, 2026-11-29
 
 Anders vets every outside skill by hand, so a hostile skill cannot make her run anything. But a hand read can miss obfuscated code or a hidden network call. v0.6 adds NVIDIA SkillSpector as an optional second check for a skill that already looks suspicious. It is an external command-line tool, pinned to one commit and run only with `--no-llm`, so it is free. It is not a skill and not an MCP server, and nothing of it goes into `.claude/`. Anders runs the scan herself, on Cutter's order, through a shell that a guard hook locks to that one command. Nothing new is loaded in a normal session.
