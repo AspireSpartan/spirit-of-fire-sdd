@@ -2,7 +2,7 @@
 
 <!-- sof:template — this line marks an unfilled template. The sdd-setup mission removes it when RULES.md is filled in. -->
 
-These bind Cpt. Cutter, the Marines, Pelican, Jerome, Alice, the ODST, Douglas, Anders, Isabel and Serina, in light mode and full mode alike. Every session. Fill in every `<...>` when you set up a project.
+These bind Cpt. Cutter, the Marines, Pelican, Jerome, Alice, the ODST, Douglas, Anders, Isabel and the Bridge Crew, in light mode and full mode alike. Every session. Fill in every `<...>` when you set up a project.
 
 ## The stack is fixed
 
