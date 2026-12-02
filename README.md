@@ -204,32 +204,32 @@ Pick it once per project in the installer; it is saved as `depot` in `.claude/sp
 | **In the project, ignored** (`project-ignored`) | `<project>\.agents\`, listed in `.gitignore` | no | keeping it private; git leaves ignored files alone, so every branch sees the same files |
 | **Global** (`global`) | `C:\Users\<you>\.claude\spirit-of-fire\<owner-repo>\` | no, outside the repo | private files, one set per branch, readable from any branch or worktree |
 
-**The global layout**, for example a repo `acme/er-tool` with branches `main` and `SEMI-CLOUD-123/login`:
+**The global layout**, for example a repo `acme/shop-app` with branches `main` and `FEAT-123/login`:
 
 ```
-D:\work\er-tool\                       the project: no private files in it
+D:\work\shop-app\                      the project: no private files in it
 ├── CLAUDE.md                          @.claude/CPT_CUTTER.md + RULES and MEMORY from the depot
 └── .claude\
     ├── CPT_CUTTER.md, settings.json, spirit-of-fire.json, hooks\
     ├── settings.local.json            lets Claude Code use the depot folder (per machine, not committed)
     └── agents\  skills\               only for a project-only install
 
-C:\Users\you\.claude\spirit-of-fire\acme-er-tool\
+C:\Users\you\.claude\spirit-of-fire\acme-shop-app\
 ├── RULES.md  MEMORY.md  DECISIONS.md  shared by every branch
 ├── policies\  system\  research\      shared
 ├── archive\                           finished tasks, and merged branches
-│   └── SEMI-CLOUD-120-reports\
+│   └── FEAT-120-reports\
 └── branches\
     ├── main\                          NOTEBOOK.md, specs\, tasks\ (requires-review\, evidence\)
-    └── SEMI-CLOUD-123-login\          "/" in a branch name becomes "-"
+    └── FEAT-123-login\                "/" in a branch name becomes "-"
 ```
 
 How it works:
 - **Rules, memory and decisions are shared**, because they describe the whole project: a decision made on one branch is still known on `main`. Task numbers stay unique across branches.
 - **Each branch has its own notebook, specs and tasks.** The session brief hook finds the branch's folder at every start and creates it with an empty notebook the first time you open a new branch. You never type a path.
-- **Read another branch's work without switching:** *"read the login spec from SEMI-CLOUD-123"*. Cutter opens it straight from the depot.
+- **Read another branch's work without switching:** *"read the login spec from FEAT-123"*. Cutter opens it straight from the depot.
 - **Skills keep saying `.agents/...`.** The session brief prints a **Depot map** from those paths to the real ones, and Cutter puts it in every mission brief. After a branch switch inside a session, Cutter runs `node .claude/hooks/depot.mjs` for the new map.
-- **After a merge, say** *"SEMI-CLOUD-123 is merged, archive it"*. Cutter moves its folder to `archive\SEMI-CLOUD-123-login\`, adds one line to `MEMORY.md` and asks before moving any task that is still open. Nothing is archived on a guess.
+- **After a merge, say** *"FEAT-123 is merged, archive it"*. Cutter moves its folder to `archive\FEAT-123-login\`, adds one line to `MEMORY.md` and asks before moving any task that is still open. Nothing is archived on a guess.
 - **Moving an existing project to global:** run the installer and pick Global. Your `.agents\` is **copied** into the depot (specs and open tasks into the current branch's folder, archived tasks into `archive\`); nothing is moved, deleted or overwritten. Check the depot, then delete `.agents\` yourself. If `.agents\` was committed, the installer prints the `git rm -r --cached .agents` command to stop tracking it.
 - **First session:** Claude Code asks once whether `CLAUDE.md` may load files from outside the project (the depot). Say yes.
 - **It lives only on this computer.** A teammate, another computer or a cloud session does not see it; a new clone gets an empty branch folder once you run the installer there. To back it up or share it between your computers, make the depot folder its own private git repo.
@@ -248,7 +248,7 @@ Then, in that project:
 4. **Set your branches in `.claude/spirit-of-fire.json`.** Jerome proposes a list, but only you edit this file. List every branch the AI may push or merge to. An entry ending in `*` means "starts with":
    ```json
    {
-     "allowedBranches": ["SEMI-CLOUD-*"],
+     "allowedBranches": ["FEAT-*"],
      "notebookReminderTokens": 80000
    }
    ```

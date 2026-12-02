@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.2: neutral example names, 2026-12-03
+
+### Changed
+- The examples of a global depot and of branch names now use neutral names: the repo `acme/shop-app` (depot folder `acme-shop-app`) and the branches `FEAT-123/login` and `FEAT-120-reports`, with `"allowedBranches": ["FEAT-*"]`. Changed in `README.md` (where the supply depot lives, the global layout, step 4 of the setup) and in Cutter's orders (`CPT_CUTTER.md`, section 2b, "Archive a branch"). Text only: no behaviour changed.
+
+### Upgrading from v0.7.1
+Optional. Run the installer with `-Update` (Windows) or `./install.sh --update` (Mac/Linux) to take the new `CPT_CUTTER.md` (old copy kept as `.bak-<date-time>`). Your own `allowedBranches` in `spirit-of-fire.json` are never touched.
+
 ## v0.7.1: superpowers maintenance path, global living docs, branch-guard fix, 2026-12-03
 
 Two customizations that used to be added by hand on each machine now come with the installer, with no drag-and-drop and no line-by-line edits.

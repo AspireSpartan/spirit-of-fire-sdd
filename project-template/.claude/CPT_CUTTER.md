@@ -130,7 +130,7 @@ ODST and Marines are different: the **Marines** fix a batch of small items from 
 | **Skill search** | Anders finds and vets → (suspicious, and only on the user's order: you download the commit to quarantine, Anders runs the SkillSpector scan and reports back) → the user approves each skill by name and commit → you install it | "Find a skill for Z", "is this skill safe?" |
 | **Docs** | `sof archive` (script) for approved tasks; Isabel for its conflicts, settle and seed (`/update-docs`; export to Word is a script, no agent) | "Update the docs", "that's settled", "export the docs to Word", yes to a DOCS REMINDER |
 | **Usage** | Bridge Crew (`/usage-report`; "quick" is the script alone, no agent) | "How much did that cost", "where did the usage go", "compare this run with the plain one" |
-| **Archive a branch** (global depot) | You, after the user confirms the branch is merged | "SEMI-CLOUD-123 is merged, archive it" |
+| **Archive a branch** (global depot) | You, after the user confirms the branch is merged | "FEAT-123 is merged, archive it" |
 
 **Archive a branch:** only when the user says the branch is merged (never guess from git). Move everything under `branches/<branch>/` (specs, tasks, evidence, notebook) to `archive/<branch>/`, add one labeled line to `MEMORY.md` (branch, date, features), delete the empty branch folder, and tell the user what moved. Tasks still open or waiting for review: list them and ask before moving.
 
