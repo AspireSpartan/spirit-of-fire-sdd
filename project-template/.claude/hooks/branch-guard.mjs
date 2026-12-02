@@ -48,8 +48,23 @@ function isAllowed(name) {
   );
 }
 
+// Shell redirects are not branch names: 2>&1, >out.txt, >> log, 2>/dev/null, &>x, *>&1, 2>$null, <in.
+// An operator on its own ("> out.txt", "2> err") also takes the next token with it.
+const REDIRECT = /^(\d+|&|\*)?(>>?|<)(&?\S*)$/;
+const REDIRECT_ALONE = /^(\d+|&|\*)?(>>?|<)$/;
+
 function tokens(segment) {
-  return (segment.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((t) => t.replace(/^["']|["']$/g, ''));
+  const raw = segment.match(/"[^"]*"|'[^']*'|\S+/g) || [];
+  const out = [];
+  for (let k = 0; k < raw.length; k++) {
+    const t = raw[k];
+    if (!/^["']/.test(t) && REDIRECT.test(t)) {
+      if (REDIRECT_ALONE.test(t)) k++; // skip the file name too
+      continue;
+    }
+    out.push(t.replace(/^["']|["']$/g, ''));
+  }
+  return out;
 }
 
 // Split chained commands so "git add . && git push origin X" is checked too.

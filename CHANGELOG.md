@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.7.1: superpowers maintenance path, global living docs, branch-guard fix, 2026-12-03
+
+Two customizations that used to be added by hand on each machine now come with the installer, with no drag-and-drop and no line-by-line edits.
+
+### New
+- **Superpowers maintenance path (opt-in).** For maintenance only (bug fixes, UAT feedback, polish), say `superpowers on` and Cutter sends one general-purpose agent that uses the [obra/superpowers](https://github.com/obra/superpowers) skills: `systematic-debugging` (cause first), `test-driven-development` (failing test first, then the fix, then undo the fix to confirm the test fails again), `verification-before-completion` and its own diff review (`requesting-code-review`). Douglas still reviews afterwards, then `sof archive` as usual. **Off at the start of every session**; `superpowers off` ends it. Off means light mode (Marines, Pelican) as before. **Builds always stay on Spirit of Fire** (features, schema, API, audits). `CLAUDE.md`, the project's `RULES.md` and Cutter's orders win over any superpowers rule.
+  - The rule is one global file, `~/.claude/spirit-of-fire/SUPERPOWERS.md` (Cutter's section `2e`). The installer asks **"Load superpowers maintenance in every project? (Y/N)"**. On yes it adds `@~/.claude/spirit-of-fire/SUPERPOWERS.md` to your user-level `~/.claude/CLAUDE.md` (created if missing, backed up first), so every project has the switch and no project file is touched. On no it writes the file but adds no line. A project-only install puts it in `<project>/.claude/SUPERPOWERS.md` and loads it from the project's `CLAUDE.md` instead, so nothing is written to your user folder.
+  - The installer checks that the superpowers plugin and its four skills are there and says so if they are not. **It never installs the plugin.** You can still name a superpowers skill in chat at any time; the switch only adds Spirit of Fire's routing (the agent's brief with your rules, decisions and depot map, and Douglas' review).
+- **Global living docs** in `~/.claude/spirit-of-fire/_docs/` (global installs): `README.md` (index and current version), `HOW_IT_WORKS.md` (the crew, verbs, modes, hooks and skills as installed on this computer; its parts list is regenerated from the installed files on every install, so it cannot drift from the version), `CUSTOMIZATIONS.md` (what you changed from stock, and why), `NEW_DEVICE_SETUP.md` (what lives where, and how to bring another device to the same setup) and `CHANGELOG.md` (one line per version and device; compare it between devices). Created when missing; afterwards the installer only updates the "Current version" line, the generated block between `<!-- sof:generated:start -->` and `<!-- sof:generated:end -->`, missing rows and one log line. Your edits are never overwritten.
+- **`user-level/tools/living-docs/living-docs.mjs`** (Node, no packages): does both jobs for `install.ps1` and `install.sh`, so the two installers behave the same. Safe to run again: a second run changes nothing. Every file it edits is copied to `<name>.bak-<date-time>` first, and it reports each step as CREATED, INSERTED, UPDATED, SKIPPED or NEEDS YOU. It never edits `spirit-of-fire.json`, a project's depot or `CPT_CUTTER.md`.
+- **Installer:** two new parts you can skip, `Superpowers` and `LivingDocs` (`-Skip` / `--skip`), and a new option `-LoadSuperpowers Yes|No` / `--load-superpowers yes|no` (default No without questions). The preview shows where both go. If Node.js is missing, the installer prints the exact command to run later.
+
+### Fixed
+- **Branch guard and shell redirects.** `git push origin <allowed-branch> 2>&1` was blocked as a push to a branch named `2>&1`. The guard now ignores redirects (`2>&1`, `>out.txt`, `> out.txt`, `>> log`, `2>/dev/null`, `&>x`, and PowerShell's `*>&1` and `2>$null`) when it reads the target branch. Pushes to branches outside `allowedBranches` are still blocked, with or without a redirect.
+
+### Upgrading from v0.7
+1. Run the installer with `-Update` (Windows) or `./install.sh --update` (Mac/Linux) and answer the new superpowers question. It replaces `branch-guard.mjs` (old copy kept as `.bak-<date-time>`), creates `SUPERPOWERS.md` and the living docs, and adds the import line only if you say yes.
+2. Install the superpowers plugin in Claude Code yourself if you want the path.
+3. Restart Claude Code. A new session starts with superpowers **off**; say `superpowers on` to try it on a small bug.
+4. Already wrote a superpowers rule into a project's `RULES.md` or `DECISIONS.md` by hand? Keep it: it agrees with the global file, and the project's `RULES.md` wins if the two ever differ.
+
+### Known limits
+- The superpowers plugin's own session-start hook injects "invoke a skill first" text every session, even while the switch is off. It does not switch the path on, and the installer cannot change it (it belongs to the plugin).
+- A global depot named `_docs` would share its folder with the living docs; pick another depot name.
+- `install.sh` and the script were run on Linux (fresh install, second run, upgrade, project-only install, no Node.js). The `install.ps1` changes have **not** been run on Windows yet: check the output of the first run.
+
 ## v0.7: four verbs, the sof script, Doc deltas, and install.sh, 2026-11-30
 
 Ideas borrowed from [OpenSpec](https://github.com/Fission-AI/OpenSpec) after a side-by-side comparison (ideas only, no code copied; see `THIRD_PARTY_NOTICES.md`). The aim: easier to use, and less usage by moving mechanical work from agents to a script.

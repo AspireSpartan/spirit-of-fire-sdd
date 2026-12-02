@@ -25,6 +25,11 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 
 > **New here?** Read [`QUICKSTART.md`](QUICKSTART.md): install, set up, and the four verbs, on one page.
 
+**New in v0.7.1** (see `CHANGELOG.md`): **an opt-in superpowers path for maintenance, global living docs, and a branch-guard fix.**
+- **`superpowers on`** (maintenance only, off at the start of every session): bug fixes, UAT feedback and polish go to one agent that uses the [obra/superpowers](https://github.com/obra/superpowers) skills (systematic debugging, TDD with a mutation check, verification, its own review); Douglas still reviews. Builds always stay on Spirit of Fire. The rule is one global file, `~/.claude/spirit-of-fire/SUPERPOWERS.md`; the installer asks whether to load it in every project. See **Superpowers and living docs** below.
+- **Living docs for your installed copy** in `~/.claude/spirit-of-fire/_docs/`: how it works on this computer, your customizations, how to set up another device, and a change log per device. The installer creates them once and never overwrites your edits.
+- **Branch guard:** `git push origin <branch> 2>&1` is no longer blocked as a push to a branch named `2>&1`.
+
 **New in v0.7** (see `CHANGELOG.md`): **four verbs, a script for the mechanical steps, and a Mac/Linux installer**, borrowing the best ideas from [OpenSpec](https://github.com/Fission-AI/OpenSpec) (ideas only, no code copied).
 - **The front door:** `/sof explore`, `/sof propose`, `/sof apply`, `/sof archive` (or just say the word). You no longer need to know the crew; Cutter picks the units underneath. **Explore** is new: Cutter thinks the idea through with you and writes no files and sends no agents until you say "propose", the cheapest place to find the hard questions.
 - **Doc deltas (full mode):** each task file says what it changes in the system docs as `ADDED` / `MODIFIED` / `REMOVED` / `SETTLED` blocks with `WHEN`/`THEN` scenarios. Jerome writes them, the Coder corrects them if the build differs, Douglas checks them.
@@ -77,7 +82,8 @@ Spirit-of-Fire-SDD/
 │   ├── skills/                    sof (the four verbs: /sof explore, propose, apply, archive), sdd-setup, sdd-audit, sdd-plan, sdd-code, sdd-review (+ standard review script, demo tour), sdd-marine (+ light-batch template), sitrep, update-docs (/update-docs), usage-report (/usage-report), find-skills (Anders only), unslop (Coders, UI work only)
 │   └── tools/
 │       ├── pw-harness/            browser checks: package.json (exact pins), smoke.cjs, HARNESS.md template
-│       └── skillspector/          SKILLSPECTOR.md (guide: install SkillSpector by hand) + scan-skill.mjs (the one command Anders may run)
+│       ├── skillspector/          SKILLSPECTOR.md (guide: install SkillSpector by hand) + scan-skill.mjs (the one command Anders may run)
+│       └── living-docs/           living-docs.mjs (run by the installers) + templates: SUPERPOWERS.md and the _docs files
 └── project-template/          ← copy into EACH project
     ├── CLAUDE.md                  short loader: Cutter's orders + RULES and MEMORY from the depot
     ├── .gitignore                 ignores the hooks' per-machine state and settings.local.json
@@ -139,7 +145,7 @@ Open PowerShell in this folder and run:
 ./install.sh
 ```
 
-It asks the same questions and has the same options in lower case (`--scope global|project`, `--project <path>`, `--depot project|project-ignored|global`, `--depot-name`, `--skip agents,skills,commander,hooks,depot,gitignore,browser`, `--update`; `./install.sh --help` lists them). Global installs go to `~/.claude/`, the global depot to `~/.claude/spirit-of-fire/<owner-repo>/`. It needs bash 3.2 or newer (the one macOS ships is fine) and Node.js for the hooks. The rest of this section shows the Windows paths and option names; the Mac/Linux ones match.
+It asks the same questions and has the same options in lower case (`--scope global|project`, `--project <path>`, `--depot project|project-ignored|global`, `--depot-name`, `--skip agents,skills,commander,hooks,depot,gitignore,browser,superpowers,livingdocs`, `--load-superpowers yes|no`, `--update`; `./install.sh --help` lists them). Global installs go to `~/.claude/`, the global depot to `~/.claude/spirit-of-fire/<owner-repo>/`. It needs bash 3.2 or newer (the one macOS ships is fine) and Node.js for the hooks. The rest of this section shows the Windows paths and option names; the Mac/Linux ones match.
 
 It asks five questions, then shows a preview before it copies anything. **Every question has a Skip choice**, for when you already have your own setup for that part:
 
@@ -162,10 +168,13 @@ It asks five questions, then shows a preview before it copies anything. **Every 
      [4] Hooks                   .claude\settings.json + .claude\hooks\ (session brief, branch guard, notebook reminder)
      [5] Supply depot            rules, memory, notebook, specs, tasks template
      [6] .gitignore              the template file and the lines added to it
+     [7] Superpowers rule        SUPERPOWERS.md: the opt-in `superpowers on` maintenance path (plugin not included)
+     [8] Living docs             %USERPROFILE%\.claude\spirit-of-fire\_docs\ (how it works, customizations, change log)
    Enter = install all of these, or type the numbers to SKIP (for example 2,4):
    ```
    Skipping the Commander prints the `CLAUDE.md` lines Spirit of Fire needs, so you can add them by hand. Skipping the Hooks also turns off the branch guard and the session brief, so only skip them if your own hooks would clash.
-5. **Install browser checks? (Y/N)** `Y` sets up the pinned Playwright harness that Douglas, Alice and the ODST use (see "Browser checks" below). It needs Node.js and npm. `N` skips it; run the installer again later, or `-Skip Browser` without questions.
+5. **Install browser checks? (Y/N)**, then **Load superpowers maintenance in every project? (Y/N)** (see "Superpowers and living docs" below; `N` still writes the rule file, it just isn't loaded).
+   **Install browser checks:** `Y` sets up the pinned Playwright harness that Douglas, Alice and the ODST use (see "Browser checks" below). It needs Node.js and npm. `N` skips it; run the installer again later, or `-Skip Browser` without questions.
 6. **The preview** lists the skipped parts and what is already there with the same name: Spartans, skills, `CLAUDE.md`, `.claude\settings.json`, `.claude\hooks` and `.agents\`. Those are skipped, never overwritten. For a project-only install it also warns when your user folder has a Spartan or skill of the same name, because Claude Code may use that copy instead. Type `Y` to go on or `N` to stop with nothing copied.
 
 **Trying it next to another SDD setup?** Use project only, on a separate git branch or worktree of the project, and check the preview. If it lists `CLAUDE.md` or `.claude\settings.json`, Spirit of Fire or its hooks won't load until you merge them (see "already has a CLAUDE.md" below).
@@ -181,7 +190,7 @@ It asks five questions, then shows a preview before it copies anything. **Every 
 .\install.ps1 -Scope Global  -Project "D:\path\to\your-project" -Skip Hooks,GitIgnore   # keep your own hooks and .gitignore
 ```
 
-`-Depot` is `Project` (default), `ProjectIgnored` or `Global`; `-DepotName <name>` sets the global folder's name. `-Skip` takes any of `Agents`, `Skills`, `Commander`, `Hooks`, `Depot`, `GitIgnore`, `Browser`, separated by commas. Without questions, browser checks are installed unless you pass `-Skip Browser`.
+`-Depot` is `Project` (default), `ProjectIgnored` or `Global`; `-DepotName <name>` sets the global folder's name. `-Skip` takes any of `Agents`, `Skills`, `Commander`, `Hooks`, `Depot`, `GitIgnore`, `Browser`, `Superpowers`, `LivingDocs`, separated by commas. `-LoadSuperpowers Yes` loads the superpowers rule in every project (default `No` without questions). Without questions, browser checks are installed unless you pass `-Skip Browser`.
 
 The older `-UserLevel` and `-Project "<path>"` options still work and mean a global install, as before.
 
@@ -292,6 +301,7 @@ You talk to Cutter as usual. He decides who takes the job and tells you in one l
 | "Leave it for now" | Cutter records it in `DECISIONS.md` so nobody "fixes" it later. |
 | `/update-docs` | Runs `sof archive` first; **Isabel** handles what it cannot (conflicts, tasks planned before v0.7) and saves the questions you answered as settled. `/update-docs settle` records one answer, `/update-docs seed` builds the docs for an existing project once, `/update-docs export` writes Word (.docx) copies. |
 | `/usage-report` (or "how much did that cost?") | The **Bridge Crew** run the usage report on the latest session and writes findings: where the tokens went and what to change. `/usage-report all`, `since <date>`, `label <name>`, `compare <folder>`, `pdf`, or `quick` (the script alone). |
+| `superpowers on` / `superpowers off` | Only if you loaded the superpowers rule at install. Maintenance (bug fixes, UAT feedback, polish) goes to **one general-purpose agent** with the superpowers skills, then **Douglas** reviews. Builds stay on Spirit of Fire. Off again in every new session. |
 | `/sitrep` | A status report any time: branch, hand-off mode, uncommitted work, open tasks, tasks waiting for review, next step. |
 | "How does X behave in version Y?" / "Find a skill for Z" | **Anders** researches, or finds and vets candidate skills, and writes a report in `.agents/research/`. You approve each skill by name and commit; then Cutter installs it. |
 
@@ -357,6 +367,32 @@ Until v0.4.1 the framework *said* Douglas reviews in a browser, but shipped noth
 **Why no third-party Playwright skill?** Six candidates were vetted by Anders (Microsoft `playwright-cli`, Currents `playwright-best-practices`, Anthropic `webapp-testing`, lackeyjb and testdino-hq `playwright-skill`, OpenAI `playwright`) and none is shipped. The gap was missing *procedure*, not Playwright knowledge; a generic skill knows nothing about your login, ports, test data or axe baseline and adds a second way to drive the browser; and several had risky defaults (pre-approved `node`/`npm` commands, unpinned `@latest` installs, headed by default, attaching to your real Chrome). New skills still come only through Anders and your approval.
 
 **Windows only.** The installer and the page's commands are Windows PowerShell; macOS and Linux are out of scope.
+
+---
+
+## Superpowers and living docs (v0.7.1)
+
+### The superpowers path (opt-in, maintenance only)
+[obra/superpowers](https://github.com/obra/superpowers) is a Claude Code plugin of process skills. Spirit of Fire uses four of them for maintenance, behind a switch:
+- **Off by default, every session.** Say `superpowers on` to start it and `superpowers off` to end it. While it is off, maintenance goes to light mode (Marines, Pelican) as before. The plugin's own "invoke a skill first" text does not switch it on.
+- **On:** Cutter sends one `general-purpose` agent that follows `systematic-debugging` (cause first), `test-driven-development` (failing test first, then the fix, then undo the fix to confirm the test fails again), `verification-before-completion` and its own diff review. Its brief carries the Depot map and tells it to read `RULES.md`, `MEMORY.md` and the policies, check the `DECISIONS.md` Index and the `Q-` lines before changing anything, and never commit, push or write the depot. **Douglas still reviews**, then `sof archive`; shipping still waits for your word.
+- **Builds always stay on Spirit of Fire** (features, schema, API, audits), whatever the switch says. Your `CLAUDE.md`, `RULES.md` and Cutter's orders win over any superpowers rule.
+- **Where it lives:** one file, `~/.claude/spirit-of-fire/SUPERPOWERS.md`, loaded in every project by one line in your user-level `~/.claude/CLAUDE.md`: `@~/.claude/spirit-of-fire/SUPERPOWERS.md`. The installer asks before it adds that line (`-LoadSuperpowers Yes|No`, `--load-superpowers yes|no`). A project-only install uses `<project>/.claude/SUPERPOWERS.md` and the project's `CLAUDE.md` instead.
+- **The plugin is yours to install.** The installer only checks that its four skills are there. Without the switch you can still name any superpowers skill in chat; the switch adds Spirit of Fire's routing and Douglas' review.
+- **A project record is optional.** If you want a project to remember the choice, add a `D-n` to its `DECISIONS.md` yourself. The global file is the rule; a project's `RULES.md` wins if the two differ.
+
+### Living docs for your installed copy (`~/.claude/spirit-of-fire/_docs/`)
+Notes about **your** Spirit of Fire, next to your global depots, so every project and every device that has the `spirit-of-fire` folder sees the same ones. (They are not the system docs: those describe each app, in its depot.)
+
+| File | What it answers |
+|---|---|
+| `README.md` | Index and the version installed on this computer |
+| `HOW_IT_WORKS.md` | The crew, verbs, modes, hooks and skills as installed (the parts list is regenerated from the installed files) |
+| `CUSTOMIZATIONS.md` | What you changed from stock, and why |
+| `NEW_DEVICE_SETUP.md` | What lives where, and how to bring another device to the same setup |
+| `CHANGELOG.md` | One line per version and device; compare it between devices |
+
+The installer creates them when missing. Afterwards it only updates the "Current version" line, the generated block in `HOW_IT_WORKS.md`, missing rows and one log line, after a `.bak-<date-time>` copy, so your edits stay. Global installs only; skip them with `-Skip LivingDocs` / `--skip livingdocs`.
 
 ---
 

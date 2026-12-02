@@ -22,8 +22,20 @@
 #                      branches/<branch>/NOTEBOOK.md, specs/, tasks/               one set per branch
 #                    An existing <project>/.agents/ is COPIED in (never moved or overwritten).
 #
-# Skipping parts (--skip agents,skills,commander,hooks,depot,gitignore,browser), for when you
-# already have your own setup for something. Interactive runs ask the same thing.
+# Skipping parts (--skip agents,skills,commander,hooks,depot,gitignore,browser,superpowers,livingdocs),
+# for when you already have your own setup for something. Interactive runs ask the same thing.
+#   superpowers  the opt-in superpowers maintenance rule (`superpowers on/off`): SUPERPOWERS.md in
+#                ~/.claude/spirit-of-fire/ (--scope project: <project>/.claude/). Needs Node.js. The
+#                superpowers plugin itself is never installed for you; the installer only checks for it.
+#   livingdocs   the global living docs in ~/.claude/spirit-of-fire/_docs/ (global installs only). Created
+#                when missing; afterwards only a version line, a log line, missing rows and the generated
+#                parts list are updated. Your edits are never overwritten.
+#
+# Loading the superpowers rule (--load-superpowers yes|no, default no without questions):
+#   yes  adds the line @~/.claude/spirit-of-fire/SUPERPOWERS.md to ~/.claude/CLAUDE.md (created if
+#        missing, backed up first), so every project knows `superpowers on`. --scope project: adds
+#        @.claude/SUPERPOWERS.md to the project's CLAUDE.md instead.
+#   no   writes SUPERPOWERS.md but adds no line; the living docs say how to add it later.
 #
 # Default: copies files only and never overwrites. Anything that already exists is listed as
 # SKIPPED so you can merge it by hand.
@@ -48,7 +60,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 USER_CLAUDE="$HOME/.claude"
 
-SCOPE=""; SCOPE_GIVEN=0; PROJECT=""; DEPOT=""; DEPOT_NAME=""; SKIP=","; UPDATE=0; USER_LEVEL=0; DEPOT_CHOSEN=0
+SCOPE=""; SCOPE_GIVEN=0; PROJECT=""; DEPOT=""; DEPOT_NAME=""; SKIP=","; UPDATE=0; USER_LEVEL=0; DEPOT_CHOSEN=0; LOAD_SP=
 
 if [ -t 1 ]; then
   C_GREEN=$'\033[32m'; C_YELLOW=$'\033[33m'; C_CYAN=$'\033[36m'; C_GRAY=$'\033[90m'; C_OFF=$'\033[0m'
@@ -63,7 +75,7 @@ gray()  { printf '%s%s%s\n' "$C_GRAY" "$*" "$C_OFF"; }
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 upper() { printf '%s' "$1" | tr '[:lower:]' '[:upper:]'; }
 
-usage() { sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,56p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 add_skip()  { case "$SKIP" in *",$1,"*) ;; *) SKIP="$SKIP$1,";; esac; }
 test_skip() { case "$SKIP" in *",$1,"*) return 0;; *) return 1;; esac; }
@@ -76,15 +88,17 @@ while [ $# -gt 0 ]; do
     --depot-name) DEPOT_NAME="${2:-}"; shift 2;;
     --skip) for s in $(printf '%s' "${2:-}" | tr ',' ' '); do add_skip "$(lower "$s")"; done; shift 2;;
     --update) UPDATE=1; shift;;
+    --load-superpowers) LOAD_SP="$(lower "${2:-}")"; shift 2;;
     --user-level) USER_LEVEL=1; shift;;
     -h|--help) usage 0;;
     *) say "Unknown option: $1"; usage 1;;
   esac
 done
 case "$SCOPE" in ""|global|project) ;; *) say "--scope must be global or project"; exit 1;; esac
+case "$LOAD_SP" in ""|yes|no) ;; *) say "--load-superpowers must be yes or no"; exit 1;; esac
 case "$DEPOT" in ""|project|project-ignored|global) ;; *) say "--depot must be project, project-ignored or global"; exit 1;; esac
 for s in $(printf '%s' "$SKIP" | tr ',' ' '); do
-  case "$s" in agents|skills|commander|hooks|depot|gitignore|browser) ;; *) say "--skip: unknown part '$s'"; exit 1;; esac
+  case "$s" in agents|skills|commander|hooks|depot|gitignore|browser|superpowers|livingdocs) ;; *) say "--skip: unknown part '$s'"; exit 1;; esac
 done
 
 HAVE_NODE=0; command -v node >/dev/null 2>&1 && HAVE_NODE=1
@@ -229,6 +243,8 @@ part_info() {
     hooks)     echo 'Hooks                   .claude/settings.json + .claude/hooks/ (session brief, branch guard, reminders, sof script)';;
     depot)     echo 'Supply depot            rules, memory, notebook, specs, tasks template';;
     gitignore) echo '.gitignore              the template file and the lines added to it';;
+    superpowers) echo 'Superpowers rule        SUPERPOWERS.md: the opt-in `superpowers on` maintenance path (plugin not included)';;
+    livingdocs)  echo 'Living docs             ~/.claude/spirit-of-fire/_docs/ (how it works, customizations, change log)';;
   esac
 }
 
@@ -436,6 +452,7 @@ fi
 
 if [ "$INTERACTIVE" = 1 ]; then
   parts="agents skills"; [ -n "$PROJECT_FULL" ] && parts="$parts commander hooks depot gitignore"
+  parts="$parts superpowers"; [ "$SCOPE" = global ] && parts="$parts livingdocs"
   say ''; say 'Which parts should be installed? Skip a part when you already have your own setup for it.'
   i=0; for p in $parts; do i=$((i + 1)); m=""; test_skip "$p" && m="  (skipped)"; say "  [$i] $(part_info "$p")$m"; done
   while true; do
@@ -455,6 +472,14 @@ if [ "$INTERACTIVE" = 1 ] && ! test_skip browser; then
   say 'that Douglas, Alice and the ODST use to test in a real browser. Needs Node.js and npm, and a Chromium that Playwright already cached.'
   [ "$(read_choice 'Install browser checks? (Y/N)' Y N)" = Y ] || add_skip browser
 fi
+if [ "$INTERACTIVE" = 1 ] && ! test_skip superpowers && [ -z "$LOAD_SP" ]; then
+  where='every project'; [ "$SCOPE" = project ] && where='this project'
+  say ''; say 'Superpowers maintenance (opt-in): when you say `superpowers on`, bug fixes, UAT feedback and polish go to one agent'
+  say 'that uses the superpowers plugin (systematic debugging, TDD, its own review); Douglas still reviews and builds stay on Spirit of Fire.'
+  say 'Off by default in every session. The plugin itself is not installed by this installer.'
+  if [ "$(read_choice "Load superpowers maintenance in $where? (Y/N)" Y N)" = Y ]; then LOAD_SP=yes; else LOAD_SP=no; fi
+fi
+[ -z "$LOAD_SP" ] && LOAD_SP=no
 test_skip depot && DEPOT_CHOSEN=0
 
 DEPOT_BASE=""; BRANCH_DIR=""
@@ -479,6 +504,19 @@ else
   AGENTS_DIR="$USER_CLAUDE/agents"; SKILLS_DIR="$USER_CLAUDE/skills"; SCOPE_NAME='Global'; COPY_AS="$USER_LEVEL"
   HARNESS_DIR="$USER_CLAUDE/tools/pw-harness"
 fi
+# Superpowers rule and living docs (written by user-level/tools/living-docs/living-docs.mjs).
+SOF_VERSION="$(sed -n 's/^## \(v[0-9][0-9.]*\):.*/\1/p' "$HERE/CHANGELOG.md" 2>/dev/null | head -n 1)"
+[ -z "$SOF_VERSION" ] && SOF_VERSION=unknown
+if [ "$SCOPE" = project ]; then
+  SP_DIR="$PROJECT_FULL/.claude"; SP_CLAUDE_MD="$PROJECT_FULL/CLAUDE.md"; SP_IMPORT='@.claude/SUPERPOWERS.md'
+  add_skip livingdocs   # global by design: a project-only install writes nothing to your user folder
+else
+  SP_DIR="$USER_CLAUDE/spirit-of-fire"; SP_CLAUDE_MD="$USER_CLAUDE/CLAUDE.md"; SP_IMPORT='@~/.claude/spirit-of-fire/SUPERPOWERS.md'
+fi
+DOCS_DIR="$USER_CLAUDE/spirit-of-fire/_docs"
+DO_SP=1; test_skip superpowers && DO_SP=0
+DO_DOCS=1; test_skip livingdocs && DO_DOCS=0
+
 COPY_AGENTS=0; [ "$COPY_AS" = 1 ] && ! test_skip agents && COPY_AGENTS=1
 COPY_SKILLS=0; [ "$COPY_AS" = 1 ] && ! test_skip skills && COPY_SKILLS=1
 INSTALL_BROWSER=1; test_skip browser && INSTALL_BROWSER=0
@@ -503,6 +541,13 @@ if [ -n "$PROJECT_FULL" ]; then say "Project files go to:     $PROJECT_FULL"; el
 if [ "$INSTALL_BROWSER" = 1 ]; then
   x=""; [ -d "$HARNESS_DIR" ] && x=' (exists: checked, updated only where it differs)'; say "Browser checks:          $HARNESS_DIR$x"
 else say 'Browser checks:          skipped'; fi
+if [ "$DO_SP" = 1 ]; then
+  if [ "$LOAD_SP" = yes ]; then x="loaded from $SP_CLAUDE_MD"; else x='not loaded; you can add the line later'; fi
+  say "Superpowers rule:        $SP_DIR/SUPERPOWERS.md ($x)"
+else say 'Superpowers rule:        skipped'; fi
+if [ "$DO_DOCS" = 1 ]; then x=""; [ -d "$DOCS_DIR" ] && x=' (exists: your edits are kept)'; say "Living docs:             $DOCS_DIR$x"
+elif [ "$SCOPE" = project ]; then say 'Living docs:             not with a project-only install (they live in your user folder)'
+else say 'Living docs:             skipped'; fi
 if [ -n "$PROJECT_FULL" ] && test_skip depot; then
   say "Supply depot:            skipped (nothing created; Cutter's orders still expect the $DEPOT layout)"
 elif [ -n "$PROJECT_FULL" ]; then
@@ -685,11 +730,38 @@ fi
 
 [ "$INSTALL_BROWSER" = 1 ] && install_browser_harness "$HARNESS_DIR"
 
+DOCS_RESULT=skipped
+if [ "$DO_SP" = 1 ] || [ "$DO_DOCS" = 1 ]; then
+  head1 "== Superpowers rule and living docs"
+  set -- "$HERE/user-level/tools/living-docs/living-docs.mjs" --package "$HERE" --version "$SOF_VERSION" --stamp "$STAMP"
+  [ "$DO_SP" = 1 ] && set -- "$@" --superpowers-dir "$SP_DIR" --claude-md "$SP_CLAUDE_MD" --import-line "$SP_IMPORT" --import "$LOAD_SP"
+  [ "$DO_DOCS" = 1 ] && set -- "$@" --docs-dir "$DOCS_DIR" --agents-dir "$AGENTS_DIR" --skills-dir "$SKILLS_DIR"
+  if [ "$HAVE_NODE" = 1 ]; then
+    if node "$@" > "${TMPDIR:-/tmp}/sof-living-docs-$STAMP.log"; then DOCS_RESULT=done; else DOCS_RESULT='FAILED (see above)'; fi
+    while IFS= read -r line; do
+      case "$line" in
+        CREATED*|INSERTED*|UPDATED*) green "$line";;
+        NEEDS\ YOU*|FAILED*) warn "$line";;
+        *) printf '%s%s%s\n' "$C_GRAY" "$line" "$C_OFF";;
+      esac
+    done < "${TMPDIR:-/tmp}/sof-living-docs-$STAMP.log"
+    rm -f "${TMPDIR:-/tmp}/sof-living-docs-$STAMP.log"
+  else
+    DOCS_RESULT='NEEDS YOU: Node.js was not found'
+    warn 'NEEDS YOU: Node.js was not found. Install it, then run the installer again (or this command):'
+    printf '  node'; for a in "$@"; do printf ' %q' "$a"; done; printf '\n'
+  fi
+fi
+
 head1 "Done ($SCOPE_NAME). Restart Claude Code so it picks up new agents, skills and hooks."
 if [ -n "$AGENTS_CHANGED" ]; then
   warn "RESTART CLAUDE CODE NOW: new or changed agents (${AGENTS_CHANGED# }) are not loaded until you do. Until then Cutter cannot send them (for example a missing odst: he would have to send Alice)."
 fi
 printf '%sBrowser checks: %s%s\n' "$C_CYAN" "$BROWSER_RESULT" "$C_OFF"
+printf '%sSuperpowers rule and living docs: %s%s\n' "$C_CYAN" "$DOCS_RESULT" "$C_OFF"
+if [ "$DO_SP" = 1 ] && [ "$LOAD_SP" = yes ]; then
+  say 'Superpowers: off in every new session. Say "superpowers on" for maintenance work, "superpowers off" to end it.'
+fi
 if [ "$INSTALL_BROWSER" = 1 ] && [ -n "$PROJECT_FULL" ] && ! test_skip depot; then
   say 'Next for browser checks: ask Cutter for the setup mission (browser part). Jerome fills .agents/supply/BROWSER_CHECKS.md from the code and asks you the rest.'
 fi
