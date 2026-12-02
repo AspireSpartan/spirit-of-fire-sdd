@@ -12,6 +12,8 @@ You need **Claude Code** and **Node.js** (`node -v`). From this folder:
 
 Answer the questions. When unsure, press Enter or pick **1** (global install, depot in the project). The installer shows a preview and never overwrites your files.
 
+It also asks **"Load superpowers maintenance in every project?"**. Say yes if you use the [superpowers](https://github.com/obra/superpowers) plugin (install the plugin yourself) and want `superpowers on` for bug fixes. It is off in every new session until you say it.
+
 ## 2. Set up your project (one mission)
 
 Open Claude Code in your project. Captain Cutter (the main conversation) offers the **first mission**: say **yes**. Jerome reads your code and fills in the project rules for you to check. Answer his questions, then put your branches in `.claude/spirit-of-fire.json` (`allowedBranches`) and restart Claude Code.

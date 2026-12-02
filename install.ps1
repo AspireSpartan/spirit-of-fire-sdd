@@ -34,8 +34,21 @@
     Browser    browser checks: the pinned Playwright harness in %USERPROFILE%\.claude\tools\pw-harness
                (-Scope Project: <project>\.claude\tools\pw-harness). Needs Node.js and npm; downloads
                playwright-core and axe-core (exact versions) but never a browser.
+    Superpowers  the opt-in superpowers maintenance rule (`superpowers on/off`): SUPERPOWERS.md in
+               %USERPROFILE%\.claude\spirit-of-fire\ (-Scope Project: <project>\.claude\). Needs Node.js.
+               The superpowers plugin itself is never installed for you; the installer only checks for it.
+    LivingDocs the global living docs in %USERPROFILE%\.claude\spirit-of-fire\_docs\ (global installs only).
+               Created when missing; afterwards only a version line, a log line, missing rows and the
+               generated parts list are updated. Your edits are never overwritten.
   Interactive runs ask the same thing after the depot question: Enter installs everything,
-  or type the numbers of the parts to skip. Then they ask "Install browser checks? (Y/N)".
+  or type the numbers of the parts to skip. Then they ask "Install browser checks? (Y/N)" and
+  "Load superpowers maintenance in every project? (Y/N)".
+
+  Loading the superpowers rule (-LoadSuperpowers Yes|No, default No without questions):
+    Yes  adds the line @~/.claude/spirit-of-fire/SUPERPOWERS.md to %USERPROFILE%\.claude\CLAUDE.md
+         (created if missing, backed up first), so every project knows `superpowers on`.
+         -Scope Project: adds @.claude/SUPERPOWERS.md to the project's CLAUDE.md instead.
+    No   writes SUPERPOWERS.md but adds no line; the living docs say how to add it later.
     .\install.ps1 -Scope Global -Project "D:\path\to\project" -Skip Hooks,GitIgnore
     .\install.ps1 -Scope Global -Project "D:\path\to\project" -Skip Browser      # no browser checks
 
@@ -69,8 +82,10 @@ param(
   [ValidateSet('Project', 'ProjectIgnored', 'Global')]
   [string]$Depot,
   [string]$DepotName,
-  [ValidateSet('Agents', 'Skills', 'Commander', 'Hooks', 'Depot', 'GitIgnore', 'Browser')]
+  [ValidateSet('Agents', 'Skills', 'Commander', 'Hooks', 'Depot', 'GitIgnore', 'Browser', 'Superpowers', 'LivingDocs')]
   [string[]]$Skip = @(),
+  [ValidateSet('Yes', 'No')]
+  [string]$LoadSuperpowers,
   [switch]$Update
 )
 
@@ -88,6 +103,8 @@ $partInfo = [ordered]@{
   'Hooks'     = 'Hooks                   .claude\settings.json + .claude\hooks\ (session brief, branch guard, reminders, sof script)'
   'Depot'     = 'Supply depot            rules, memory, notebook, specs, tasks template'
   'GitIgnore' = '.gitignore              the template file and the lines added to it'
+  'Superpowers' = 'Superpowers rule        SUPERPOWERS.md: the opt-in `superpowers on` maintenance path (plugin not included)'
+  'LivingDocs' = 'Living docs             %USERPROFILE%\.claude\spirit-of-fire\_docs\ (how it works, customizations, change log)'
 }
 $skipSet = New-Object System.Collections.Generic.List[string]
 foreach ($s in $Skip) { if (-not $skipSet.Contains($s)) { $skipSet.Add($s) } }
@@ -505,6 +522,8 @@ if ($projectFull) {
 if ($interactive) {
   $parts = @('Agents', 'Skills')
   if ($projectFull) { $parts += @('Commander', 'Hooks', 'Depot', 'GitIgnore') }
+  $parts += 'Superpowers'
+  if ($Scope -eq 'Global') { $parts += 'LivingDocs' }
   Write-Host "`nWhich parts should be installed? Skip a part when you already have your own setup for it."
   for ($i = 0; $i -lt $parts.Count; $i++) {
     $mark = if (Test-Skip $parts[$i]) { '  (skipped)' } else { '' }
@@ -527,6 +546,14 @@ if ($interactive -and -not (Test-Skip 'Browser')) {
   Write-Host 'that Douglas, Alice and the ODST use to test in a real browser. Needs Node.js and npm, and a Chromium that Playwright already cached.'
   if ((Read-Choice 'Install browser checks? (Y/N)' @('Y', 'N')) -ne 'Y') { Add-Skip 'Browser' }
 }
+if ($interactive -and -not (Test-Skip 'Superpowers') -and -not $LoadSuperpowers) {
+  $where = if ($Scope -eq 'Project') { 'this project' } else { 'every project' }
+  Write-Host "`nSuperpowers maintenance (opt-in): when you say ``superpowers on``, bug fixes, UAT feedback and polish go to one agent"
+  Write-Host 'that uses the superpowers plugin (systematic debugging, TDD, its own review); Douglas still reviews and builds stay on Spirit of Fire.'
+  Write-Host 'Off by default in every session. The plugin itself is not installed by this installer.'
+  $LoadSuperpowers = if ((Read-Choice "Load superpowers maintenance in $where? (Y/N)" @('Y', 'N')) -eq 'Y') { 'Yes' } else { 'No' }
+}
+if (-not $LoadSuperpowers) { $LoadSuperpowers = 'No' }
 if (Test-Skip 'Depot') { $depotChosen = $false }
 
 $depotBase = ''
@@ -560,6 +587,28 @@ if ($Scope -eq 'Project') {
   $copyAgentsAndSkills = [bool]$UserLevel
 }
 
+# Superpowers rule and living docs (written by user-level\tools\living-docs\living-docs.mjs).
+$sofVersion = ''
+$changelog = Join-Path $here 'CHANGELOG.md'
+if (Test-Path $changelog) {
+  $m = [regex]::Match([System.IO.File]::ReadAllText($changelog), '(?m)^## (v[0-9][0-9.]*):')
+  if ($m.Success) { $sofVersion = $m.Groups[1].Value }
+}
+if (-not $sofVersion) { $sofVersion = 'unknown' }
+if ($Scope -eq 'Project') {
+  $spDir = Join-Path $projectFull '.claude'
+  $spClaudeMd = Join-Path $projectFull 'CLAUDE.md'
+  $spImport = '@.claude/SUPERPOWERS.md'
+  Add-Skip 'LivingDocs'   # global by design: a project-only install writes nothing to your user folder
+} else {
+  $spDir = Join-Path $userClaude 'spirit-of-fire'
+  $spClaudeMd = Join-Path $userClaude 'CLAUDE.md'
+  $spImport = '@~/.claude/spirit-of-fire/SUPERPOWERS.md'
+}
+$docsDir = Join-Path $userClaude 'spirit-of-fire\_docs'
+$doSuperpowers = -not (Test-Skip 'Superpowers')
+$doLivingDocs = -not (Test-Skip 'LivingDocs')
+
 $copyAgents = $copyAgentsAndSkills -and -not (Test-Skip 'Agents')
 $harnessDir = if ($Scope -eq 'Project') { Join-Path $projectFull '.claude\tools\pw-harness' } else { Join-Path $userClaude 'tools\pw-harness' }
 $installBrowser = -not (Test-Skip 'Browser')
@@ -583,6 +632,11 @@ if ($skipSet.Count -gt 0) { Write-Host "Skipped parts:           $($skipSet -joi
 if ($projectFull) { Write-Host "Project files go to:     $projectFull" } else { Write-Host 'Project files:           none (no project chosen)' }
 if ($installBrowser) { Write-Host "Browser checks:          $harnessDir$(if (Test-Path $harnessDir) { ' (exists: checked, updated only where it differs)' })" }
 else { Write-Host 'Browser checks:          skipped' }
+if ($doSuperpowers) { Write-Host "Superpowers rule:        $(Join-Path $spDir 'SUPERPOWERS.md') ($(if ($LoadSuperpowers -eq 'Yes') { "loaded from $spClaudeMd" } else { 'not loaded; you can add the line later' }))" }
+else { Write-Host 'Superpowers rule:        skipped' }
+if ($doLivingDocs) { Write-Host "Living docs:             $docsDir$(if (Test-Path $docsDir) { ' (exists: your edits are kept)' })" }
+elseif ($Scope -eq 'Project') { Write-Host 'Living docs:             not with a project-only install (they live in your user folder)' }
+else { Write-Host 'Living docs:             skipped' }
 if ($projectFull -and (Test-Skip 'Depot')) {
   Write-Host "Supply depot:            skipped (nothing created; Cutter's orders still expect the $(Get-DepotLabel $Depot) layout)"
 } elseif ($projectFull) {
@@ -802,11 +856,37 @@ if ($projectFull) {
 $browserResult = 'skipped'
 if ($installBrowser) { $browserResult = Install-BrowserHarness $harnessDir }
 
+$docsResult = 'skipped'
+if ($doSuperpowers -or $doLivingDocs) {
+  Write-Host "`n== Superpowers rule and living docs" -ForegroundColor Cyan
+  $ldArgs = @((Join-Path $here 'user-level\tools\living-docs\living-docs.mjs'), '--package', $here, '--version', $sofVersion, '--stamp', $stamp)
+  if ($doSuperpowers) { $ldArgs += @('--superpowers-dir', $spDir, '--claude-md', $spClaudeMd, '--import-line', $spImport, '--import', $LoadSuperpowers.ToLower()) }
+  if ($doLivingDocs) { $ldArgs += @('--docs-dir', $docsDir, '--agents-dir', $agentsDir, '--skills-dir', $skillsDir) }
+  if (Get-Command node -ErrorAction SilentlyContinue) {
+    $out = & node @ldArgs
+    $code = $LASTEXITCODE
+    foreach ($line in $out) {
+      $text = "$line"
+      $color = if ($text -match '^(CREATED|INSERTED|UPDATED)') { 'Green' } elseif ($text -match '^(NEEDS YOU|FAILED)') { 'Yellow' } else { 'DarkGray' }
+      Write-Host $text -ForegroundColor $color
+    }
+    $docsResult = if ($code -eq 0) { 'done' } else { 'FAILED (see above)' }
+  } else {
+    $docsResult = 'NEEDS YOU: Node.js was not found'
+    Write-Host 'NEEDS YOU: Node.js was not found. Install it, then run the installer again (or this command):' -ForegroundColor Yellow
+    Write-Host "  node $(($ldArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join ' ')" -ForegroundColor Yellow
+  }
+}
+
 Write-Host "`nDone ($scopeName). Restart Claude Code so it picks up new agents, skills and hooks." -ForegroundColor Cyan
 if ($agentsChanged.Count -gt 0) {
   Write-Host "RESTART CLAUDE CODE NOW: new or changed agents ($($agentsChanged -join ', ')) are not loaded until you do. Until then Cutter cannot send them (for example a missing odst: he would have to send Alice)." -ForegroundColor Yellow
 }
 Write-Host "Browser checks: $browserResult" -ForegroundColor Cyan
+Write-Host "Superpowers rule and living docs: $docsResult" -ForegroundColor Cyan
+if ($doSuperpowers -and $LoadSuperpowers -eq 'Yes') {
+  Write-Host 'Superpowers: off in every new session. Say "superpowers on" for maintenance work, "superpowers off" to end it.' -ForegroundColor Cyan
+}
 if ($installBrowser -and $projectFull -and -not (Test-Skip 'Depot')) {
   Write-Host 'Next for browser checks: ask Cutter for the setup mission (browser part). Jerome fills .agents\supply\BROWSER_CHECKS.md from the code and asks you the rest.' -ForegroundColor Cyan
 }
