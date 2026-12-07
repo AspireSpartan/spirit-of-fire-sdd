@@ -874,7 +874,8 @@ if ($doSuperpowers -or $doLivingDocs) {
   } else {
     $docsResult = 'NEEDS YOU: Node.js was not found'
     Write-Host 'NEEDS YOU: Node.js was not found. Install it, then run the installer again (or this command):' -ForegroundColor Yellow
-    Write-Host "  node $(($ldArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join ' ')" -ForegroundColor Yellow
+    # Build with + (no "..." inside "...$( )..."): Windows PowerShell 5.1 cannot parse nested escaped quotes.
+    Write-Host ("  node " + (($ldArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' ')) -ForegroundColor Yellow
   }
 }
 

@@ -1,0 +1,48 @@
+name: Check installers
+
+# Parses install.ps1 with Windows PowerShell 5.1 (what most Windows users run) and PowerShell 7,
+# and checks install.sh and every Node script for syntax errors. PowerShell parses the whole file
+# before running any of it, so one bad line anywhere stops the installer on every machine.
+
+on:
+  push:
+    paths: ['install.ps1', 'install.sh', '**/*.mjs', '**/*.cjs', '.github/workflows/check-installers.yml']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse install.ps1 with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          "PowerShell $($PSVersionTable.PSVersion)"
+          $err = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\install.ps1", [ref]$null, [ref]$err)
+          if ($err) { $err | ForEach-Object { "install.ps1:$($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }
+          'install.ps1 parses on Windows PowerShell 5.1'
+      - name: Parse install.ps1 with PowerShell 7
+        shell: pwsh
+        run: |
+          "PowerShell $($PSVersionTable.PSVersion)"
+          $err = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\install.ps1", [ref]$null, [ref]$err)
+          if ($err) { $err | ForEach-Object { "install.ps1:$($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }
+          'install.ps1 parses on PowerShell 7'
+
+  shell-and-node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bash -n install.sh
+        run: bash -n install.sh
+      - name: node --check on every hook and tool
+        run: |
+          status=0
+          for f in $(git ls-files '*.mjs' '*.cjs'); do node --check "$f" || status=1; done
+          exit $status

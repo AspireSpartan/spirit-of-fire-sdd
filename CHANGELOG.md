@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.7.3: installer fix for Windows PowerShell 5.1, 2026-12-07
+
+### Fixed
+- **`install.ps1` would not start on Windows PowerShell 5.1** (`powershell.exe`, the default on Windows 10 and 11). v0.7.1 and v0.7.2 stopped at once with `Unexpected token '$_`""'` at line 877, before any step ran and before any file was copied. The cause was one line in the living-docs step (the "Node.js was not found" message) that put a double-quoted string with backtick-escaped quotes inside another double-quoted string, through `$( )`. The 5.1 parser cannot read that, and PowerShell parses the whole file before running any of it, so a line in a branch that only runs without Node.js stopped the whole installer. The line now builds the text with `+`. Nothing else changed: the file was checked with `Parser::ParseFile()` on 5.1 and no other line fails. `install.sh` was not affected.
+
+### New
+- **`.github/workflows/check-installers.yml`:** on every push and pull request that touches the installers or scripts, it parses `install.ps1` with Windows PowerShell 5.1 **and** PowerShell 7 on a Windows runner, runs `bash -n install.sh`, and runs `node --check` on every `.mjs` and `.cjs` file. A parse error fails the check, with the line number.
+- **Rule for `install.ps1`:** never put a double-quoted string with backtick escapes inside a `"...$( )..."` string. Use `+`, `-f` formatting, or single quotes for the inner part.
+
+### Upgrading from v0.7.1 or v0.7.2
+Download v0.7.3 and run `.\install.ps1 -Update` as usual. If you already ran v0.7.1 or v0.7.2 under PowerShell 7 (`pwsh`), nothing needs undoing; under 5.1 nothing was installed, so just run v0.7.3.
+
 ## v0.7.2: neutral example names, 2026-12-03
 
 ### Changed
