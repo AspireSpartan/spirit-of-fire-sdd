@@ -1,13 +1,18 @@
 // Spirit of Fire: `sof`, the mechanical steps, with no agent and no tokens.
 //
-//   node .claude/hooks/sof.mjs validate [TASK-N ...]     check task files (default: every open task)
-//   node .claude/hooks/sof.mjs archive  [TASK-N ...]     apply the Doc deltas of approved tasks to the
-//                                                        system docs (default: every approved task not
-//                                                        synced yet); moves an approved task to the archive
-//   node .claude/hooks/sof.mjs archive TASK-N --dry-run  show what would change, write nothing
-//   options: --feature <name> (archive folder when the task is not archived yet), --quiet
+//   node .claude/hooks/sof.mjs validate [<feature> | plan.md | TASK-N ...]
+//        check plan files and task files (default: every active plan and every open task file)
+//   node .claude/hooks/sof.mjs archive  [<feature> | plan.md | TASK-N ...]
+//        apply the Doc deltas of an approved plan (or approved task files) to the system docs
+//        (default: everything approved and not synced yet); a plan is then marked "Status: done",
+//        a task file is moved to the archive
+//   --dry-run: show what would change, write nothing    --feature <name>: archive folder for a task file
+//   --quiet: print only problems
 //
-// Doc deltas live in each full-mode task file, under "## Doc deltas" (see sdd-plan/templates/task.md):
+// v0.7.4 plans: one file per feature, <specs>/<feature>/plan.md (see sdd-plan/templates/plan.md), with
+// "### TASK-N" sections, ONE "## Doc deltas" block for the whole feature and a "## Final review" verdict.
+// Task files (TASK-N.md, planned before v0.7.4) still work as before.
+// Doc deltas live under "## Doc deltas":
 //   ### ADDED <doc>|<area>: <title>                     a new section (body + scenarios)
 //   ### MODIFIED S-<n> (base TASK-<m>|seed): <title>    the whole new body of an existing section
 //   ### REMOVED S-<n>: <reason>                         the section is marked removed (its ID stays)
@@ -191,6 +196,95 @@ export function validateTask(task) {
   return { errors, warnings };
 }
 
+// --- Plan files (v0.7.4) ----------------------------------------------------------
+
+const PLAN_SECTIONS = ['global constraints', 'review focus', 'tasks', 'final review', 'doc deltas'];
+const TASK_WORDS = 450; // about 400 words per task; a warning, not an error
+const words = (t) => String(t || '').split(/\s+/).filter(Boolean).length;
+
+export function isPlanText(text) {
+  return /^### TASK-\d+/m.test(text) && /^## Tasks\b/m.test(text);
+}
+
+export function readPlan(path) {
+  const text = readText(path);
+  const secs = sections(text);
+  const field = (name) => ((text.match(new RegExp(`^\\*\\*${name}:\\*\\*\\s*(.*)$`, 'mi')) || [])[1] || '').trim();
+  const tasks = [];
+  const parts = (secs['tasks'] || '').split(/^(?=### TASK-\d+)/m);
+  for (const part of parts) {
+    const m = part.match(/^### TASK-(\d+)\b[^\n]*/);
+    if (!m) continue;
+    const tf = (name) => ((part.match(new RegExp(`^\\*\\*${name}:\\*\\*\\s*(.*)$`, 'mi')) || [])[1] || '').trim();
+    const verdicts = [...(tf('Review') || '').matchAll(/\b(APPROVED|CHANGES REQUESTED)\b/g)].map((v) => v[1]);
+    tasks.push({
+      num: Number(m[1]),
+      heading: m[0],
+      text: part,
+      effort: tf('Effort'),
+      files: tf('Files'),
+      steps: (part.match(/^\s*- \[[ xX]\]/gm) || []).length,
+      open: (part.match(/^\s*- \[ \]/gm) || []).length,
+      words: words(part),
+      verdict: verdicts[verdicts.length - 1] || null,
+    });
+  }
+  const final = [...(secs['final review'] || '').matchAll(/\b(APPROVED|CHANGES REQUESTED)\b/g)].map((v) => v[1]);
+  const nums = tasks.map((t) => t.num);
+  return {
+    path,
+    plan: true,
+    feature: basename(dirname(path)),
+    text,
+    secs,
+    status: field('Status').toLowerCase().split(/\s/)[0] || '',
+    goal: field('Goal'),
+    branch: field('Branch'),
+    spec: field('Spec'),
+    tasks,
+    nums,
+    num: nums.length ? Math.max(...nums) : 0, // the plan's tag in the system docs is its last TASK number
+    verdict: final[final.length - 1] || null,
+    delta: parseDeltas(secs['doc deltas']),
+  };
+}
+
+export function validatePlan(plan) {
+  const errors = [];
+  const warnings = [];
+  const title = (plan.text.match(/^# (.*)$/m) || [])[1] || '';
+  if (!title || /<feature>/.test(title)) errors.push('first heading must be "# Plan: <feature name>"');
+  if (!plan.goal || /^</.test(plan.goal)) errors.push('missing "**Goal:**" line');
+  if (!plan.branch || /^</.test(plan.branch)) errors.push('missing "**Branch:**" line');
+  if (!['active', 'done'].includes(plan.status)) errors.push('"**Status:**" must be active or done');
+  for (const s of PLAN_SECTIONS) {
+    if (!(s in plan.secs)) errors.push(`missing "## ${s.replace(/\b\w/g, (c) => c.toUpperCase())}" section`);
+  }
+  if (!plan.tasks.length) errors.push('no "### TASK-N: <title>" sections under "## Tasks"');
+  const seen = new Set();
+  for (const t of plan.tasks) {
+    const where = `TASK-${t.num}`;
+    if (seen.has(t.num)) errors.push(`${where}: the number is used twice`);
+    seen.add(t.num);
+    const effort = t.effort.split(/[\s|,]/)[0].toLowerCase();
+    if (!['low', 'medium', 'high'].includes(effort)) errors.push(`${where}: "**Effort:**" must be low, medium or high`);
+    if (!t.files) errors.push(`${where}: missing "**Files:**" line (exact paths)`);
+    if (!t.steps) errors.push(`${where}: no "- [ ]" steps`);
+    if (!/^\*\*Done when:\*\*/mi.test(t.text)) warnings.push(`${where}: no "**Done when:**" line`);
+    if (t.words > TASK_WORDS) warnings.push(`${where}: ${t.words} words (keep a task to about 400; split it or move context to Global Constraints)`);
+  }
+  errors.push(...plan.delta.errors);
+  if (plan.delta.missing) errors.push('missing "## Doc deltas" (write "none" if the feature changes nothing in the system docs)');
+  for (const d of plan.delta.deltas) {
+    if (d.words > MAX_WORDS) warnings.push(`${d.kind} ${d.head}: ${d.words} words (sections are about ${MAX_WORDS} at most; split it)`);
+  }
+  return { errors, warnings };
+}
+
+function setPlanStatus(text, status) {
+  return /^\*\*Status:\*\*.*$/m.test(text) ? text.replace(/^\*\*Status:\*\*.*$/m, `**Status:** ${status}`) : text;
+}
+
 // --- The system docs -------------------------------------------------------------
 
 function loadDocs(systemDir) {
@@ -363,7 +457,8 @@ export function applyTask(task, docsIn, { date = today(), source } = {}) {
 function paths(root) {
   const depot = resolveDepot(root);
   const tasksDir = depot.mode === 'global' ? join(depot.branchDir, 'tasks') : join(root, '.agents', 'tasks');
-  return { depot, tasksDir, archiveDir: depot.files.archive, systemDir: dirname(depot.files.system), root };
+  const specsDir = depot.mode === 'global' ? join(depot.branchDir, 'specs') : join(root, '.agents', 'specs');
+  return { depot, tasksDir, specsDir, archiveDir: depot.files.archive, systemDir: dirname(depot.files.system), root };
 }
 
 function walk(dir, out = [], depth = 0, skip = new Set()) {
@@ -395,6 +490,24 @@ function featureOf(task, override) {
   return m ? m[1] : 'misc';
 }
 
+// Plan files under the specs folder: every <feature>/plan.md in the v0.7.4 format.
+function planFiles(P) {
+  if (!existsSync(P.specsDir)) return [];
+  return readdirSync(P.specsDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(P.specsDir, e.name, 'plan.md')))
+    .map((e) => join(P.specsDir, e.name, 'plan.md'))
+    .filter((p) => isPlanText(readText(p)))
+    .sort();
+}
+
+// "<feature>", "path/to/plan.md" -> a plan path, or null.
+function planArg(P, a) {
+  if (/plan\.md$/i.test(a)) return existsSync(a) ? a : existsSync(join(P.root, a)) ? join(P.root, a) : null;
+  if (/^(?:TASK-)?\d+$/i.test(a)) return null;
+  const p = join(P.specsDir, a, 'plan.md');
+  return existsSync(p) ? p : null;
+}
+
 function taskNums(args) {
   return args.map((a) => Number((String(a).match(/^(?:TASK-)?(\d+)$/i) || [])[1])).filter(Boolean);
 }
@@ -404,10 +517,12 @@ function taskNums(args) {
 function cmdValidate(P, args, opts) {
   let list;
   const nums = taskNums(args);
-  if (nums.length) list = nums.map((n) => findTask(P, n) || `TASK-${n}`);
-  else list = [...args.filter((a) => /\.md$/i.test(a)), ...(args.length ? [] : openTaskFiles(P))];
+  const plans = args.map((a) => planArg(P, a)).filter(Boolean);
+  if (nums.length || plans.length) list = [...plans, ...nums.map((n) => findTask(P, n) || `TASK-${n}`)];
+  else if (args.length) list = args.filter((a) => /\.md$/i.test(a));
+  else list = [...planFiles(P).filter((p) => readPlan(p).status !== 'done'), ...openTaskFiles(P)];
   if (!list.length) {
-    console.log('sof validate: no open task files.');
+    console.log('sof validate: no active plans and no open task files.');
     return 0;
   }
   let docs = null;
@@ -421,8 +536,9 @@ function cmdValidate(P, args, opts) {
       bad++;
       continue;
     }
-    const task = readTask(item);
-    const { errors, warnings } = validateTask(task);
+    const isPlan = isPlanText(readText(item));
+    const task = isPlan ? readPlan(item) : readTask(item);
+    const { errors, warnings } = isPlan ? validatePlan(task) : validateTask(task);
     if (docs) {
       for (const d of task.delta.deltas) {
         if ((d.kind !== 'MODIFIED' && d.kind !== 'REMOVED') || !d.id) continue;
@@ -441,27 +557,34 @@ function cmdValidate(P, args, opts) {
     const name = relative(P.root, item) || item;
     if (errors.length) bad++;
     if (!errors.length && !warnings.length) {
-      if (!opts.quiet) console.log(`OK  ${name}${task.delta.none ? ' (no doc deltas)' : ` (${task.delta.deltas.length} doc delta${task.delta.deltas.length === 1 ? '' : 's'})`}`);
+      const what = isPlan ? `plan, ${task.tasks.length} task${task.tasks.length === 1 ? '' : 's'}, ` : '';
+      if (!opts.quiet) console.log(`OK  ${name} (${what}${task.delta.none ? 'no doc deltas' : `${task.delta.deltas.length} doc delta${task.delta.deltas.length === 1 ? '' : 's'}`})`);
       continue;
     }
     console.log(`${errors.length ? 'FIX' : 'OK '} ${name}`);
     for (const e of errors) console.log(`  error: ${e}`);
     for (const w of warnings) console.log(`  warning: ${w}`);
   }
-  console.log(bad ? `\n${bad} of ${list.length} task file(s) need fixing.` : `\nAll ${list.length} task file(s) pass.`);
+  console.log(bad ? `\n${bad} of ${list.length} file(s) need fixing.` : `\nAll ${list.length} file(s) pass.`);
   return bad ? 1 : 0;
 }
 
 async function cmdArchive(P, args, opts) {
   let nums = taskNums(args);
-  if (!nums.length) {
+  let plans = args.map((a) => planArg(P, a)).filter(Boolean);
+  const bad = args.filter((a) => !planArg(P, a) && !/^(?:TASK-)?\d+$/i.test(a));
+  for (const a of bad) console.log(`${a}: no plan found (looked for ${join(P.specsDir, a, 'plan.md')})`);
+  if (!args.length) {
     const { systemStatus } = await import('./system-docs.mjs');
-    nums = systemStatus(P.depot).unsynced;
-    if (!nums.length) {
-      console.log('sof archive: the system docs are up to date (no approved task waiting).');
+    const st = systemStatus(P.depot);
+    nums = st.unsynced;
+    plans = (st.plans || []).map((f) => join(P.specsDir, f, 'plan.md'));
+    if (!nums.length && !plans.length) {
+      console.log('sof archive: the system docs are up to date (no approved plan or task waiting).');
       return 0;
     }
   }
+  if (bad.length && !nums.length && !plans.length) return 1;
   let docs;
   try {
     docs = loadDocs(P.systemDir);
@@ -472,6 +595,45 @@ async function cmdArchive(P, args, opts) {
   const done = [];
   const forIsabel = [];
   let errors = 0;
+  for (const path of plans) {
+    const plan = readPlan(path);
+    const label = `Plan ${plan.feature}`;
+    if (plan.status === 'done') {
+      console.log(`${label}: already done (Status: done). Nothing to do.`);
+      continue;
+    }
+    if (plan.verdict !== 'APPROVED') {
+      console.log(`${label}: not approved yet (Final review verdict: ${plan.verdict || 'none'}). Nothing done.`);
+      errors++;
+      continue;
+    }
+    const v = validatePlan(plan);
+    if (v.errors.length) {
+      console.log(`${label}: the plan has errors; nothing applied:`);
+      for (const e of v.errors) console.log(`  error: ${e}`);
+      errors++;
+      continue;
+    }
+    const tag = `TASK-${plan.num}`;
+    const source = `${relative(P.root, path) || path}, TASK-${Math.min(...plan.nums)}..${plan.num}`;
+    const res = applyTask(plan, docs, { source });
+    if (res.conflicts.length) {
+      forIsabel.push(...res.conflicts.map((c) => `${label} (${tag}): ${c}`));
+      continue;
+    }
+    for (const n of plan.nums) res.files['SYSTEM.md'] = setSynced(res.files['SYSTEM.md'], n);
+    docs = res.files;
+    done.push(`${plan.feature} (TASK-${Math.min(...plan.nums)}..${plan.num})`);
+    console.log(`${label}: ${res.changes.length ? res.changes.join('; ') : 'nothing doc-worthy'}${opts.dryRun ? ' (dry run)' : ''}`);
+    if (!opts.dryRun) {
+      for (const [f, text] of Object.entries(docs)) {
+        const p = join(P.systemDir, f);
+        if (!existsSync(p) || readText(p) !== text) writeFileSync(p, text);
+      }
+      writeFileSync(path, setPlanStatus(readFileSync(path, 'utf8'), 'done'));
+      console.log(`${label}: Status set to done`);
+    }
+  }
   for (const num of nums) {
     const path = findTask(P, num);
     if (!path) {
@@ -512,7 +674,7 @@ async function cmdArchive(P, args, opts) {
       continue;
     }
     docs = res.files;
-    done.push(num);
+    done.push(`TASK-${num}`);
     console.log(`TASK-${num}: ${res.changes.length ? res.changes.join('; ') : 'nothing doc-worthy'}${opts.dryRun ? ' (dry run)' : ''}`);
     if (!opts.dryRun) {
       for (const [f, text] of Object.entries(docs)) {
@@ -521,9 +683,9 @@ async function cmdArchive(P, args, opts) {
       }
     }
   }
-  if (done.length) console.log(`\nApplied to the system docs: ${done.map((n) => `TASK-${n}`).join(', ')}.${opts.dryRun ? ' (dry run: nothing written)' : ''}`);
+  if (done.length) console.log(`\nApplied to the system docs: ${done.join(', ')}.${opts.dryRun ? ' (dry run: nothing written)' : ''}`);
   if (forIsabel.length) {
-    console.log('\nFor Isabel (nothing was written for these tasks):');
+    console.log('\nFor Isabel (nothing was written for these):');
     for (const l of forIsabel) console.log(`  ${l}`);
     console.log('Send isabel with "Mission: conflict" and these lines (update-docs skill).');
   }
@@ -532,10 +694,12 @@ async function cmdArchive(P, args, opts) {
 
 function help() {
   console.log(`sof: the mechanical steps of Spirit of Fire (no agent, no tokens)
-  node .claude/hooks/sof.mjs validate [TASK-N ...]      check task files (default: every open task)
-  node .claude/hooks/sof.mjs archive [TASK-N ...]       apply approved tasks' Doc deltas to the system docs
-        --dry-run   show what would change          --feature <name>   archive folder for a task not archived yet
-Exit codes: 0 done, 1 fix the task file, 2 some tasks need Isabel (conflicts listed).`);
+  node .claude/hooks/sof.mjs validate [<feature> | plan.md | TASK-N ...]
+        check plans and task files (default: every active plan and every open task file)
+  node .claude/hooks/sof.mjs archive [<feature> | plan.md | TASK-N ...]
+        apply an approved plan's (or approved tasks') Doc deltas to the system docs; a plan becomes "Status: done"
+        --dry-run   show what would change          --feature <name>   archive folder for a task file not archived yet
+Exit codes: 0 done, 1 fix the plan or task file, 2 something needs Isabel (conflicts listed).`);
 }
 
 export async function main(argv) {

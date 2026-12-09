@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.7.4: a leaner full mode (one plan per feature, review once), 2026-12-09
+
+A side-by-side test on one feature (a UI redesign) compared full mode with a lighter plan-and-build loop. Two findings drove this version: **with the same kind of coder, our TASK files cost 2.7 times as much per task as a short linear plan**, and **review cost about 5 times as much per task** (24 to 50 tool calls each, against 2 to 14). Coders also re-read about 4,400 words of depot on every run, and the first task demanded proof work (baseline screenshots, style dumps) before any code. The crew, light mode, the depot, the decisions and the system docs all stay; what changes is how full mode plans, codes and reviews.
+
+### Changed
+- **Jerome writes one plan file per feature**, `.agents/specs/<feature>/plan.md` (new `sdd-plan/templates/plan.md`), read top to bottom:
+  - a header (Goal, Branch, `Status: active | done`, Spec, Visual target, Architecture);
+  - **Global Constraints**, copied from the depot: stack, gate commands, conventions, the protected areas the feature touches, the test-data rule, "no commit, push or merge", and one quoted line per `D-n` and `Q-n` that applies, so the Coders never open the depot;
+  - a **Review Focus** of 3 to 6 edge cases;
+  - **tasks** (`### TASK-N`) of about 400 words each, with Effort, exact `Files:` (with symbols or line ranges), `Interfaces:`, checkbox steps of 2 to 5 minutes (failing test, implement, pass, gate) and a `Done when:` line;
+  - a **Browser check** block (the routes and roles for the one browser run), a **Final review** section and **one Doc deltas block for the whole feature**.
+  No more TASK files. A short `spec.md` (about 800 words, `templates/spec.md`) only for big or unclear features; Coders never read it. Jerome plans once and edits the same plan if it must change. The TASK template is removed.
+- **HTML mockups only when the user asks.** Jerome then makes the options as self-contained HTML and CSS files in `.agents/specs/<feature>/mockups/`, stops, and plans with the picked one as `Visual target:`. Cutter never offers them.
+- **The ODST and Alice read only the plan's Global Constraints and their own task**: no depot, no spec, no other tasks. No proof work before the first edit; failing test first, tick each step, one `Result:` line. After a break they resume at the first unticked step instead of redoing the task. No browser run inside a task. They no longer touch `MEMORY.md` (one line per feature, kept by Jerome and Douglas).
+- **Review: Pelican per task, Douglas once per feature.** Pelican checks each task's diff against the task and the Review Focus, runs that task's tests once, and writes the task's `Review:` line (a few calls; no browser, no mutation check of its own). When every task is APPROVED, Douglas does **one** final review of the whole feature: the gate once, the Review Focus, **one browser run** on the plan's Browser check routes, at least 3 of his own mutation checks, the Doc deltas. Pelican's findings go back to the Coder who built the task; Douglas's findings all go to Alice in one run, and he re-reviews only the fixes. At most two fix rounds, then Cutter asks the user.
+- **Cutter's orders (`CPT_CUTTER.md`) shortened from 5,055 to 2,653 words**, loaded on every turn. Section numbers are unchanged. **Easy requests stay cheap:** a question, a one-line change or a small clear fix never goes to Jerome. Briefs carry paths only (`Plan:` and `Task:`), never pasted contents.
+- **`sof validate` and `sof archive` read plan files.** `sof validate <feature>` checks the header, sections, each task (Effort, Files, steps; a warning above about 450 words) and the Doc deltas. `sof archive <feature>` applies the plan's Doc deltas once, after Douglas's APPROVED, records every TASK number of the plan as synced, and sets the plan to `Status: done`. With no argument, both find every active or approved plan. Task files still work as before.
+- **Hooks:** the session brief shows each **Active plan** on the branch with its next unticked step (and warns when there are two); the docs reminder and the brief's "System docs behind" line include approved plans.
+- **Skills and agents rewritten for the plan:** `sdd-plan` (1,684 to 1,075 words), `sdd-code` (1,723 to 1,118), Jerome, Alice and the ODST (about a third shorter each), Pelican (a per-task section), Douglas and `sdd-review` (a final-review section F1 to F3), `sof`, `sitrep`, `update-docs` and Isabel (plan conflicts: she applies the plan's blocks and syncs its TASK numbers; Cutter sets the plan to done). `RULES.md` and `MEMORY.md` templates: the new full-mode flow, one memory line per feature.
+
+### Upgrading from v0.7.3
+1. Run the installer with `-Update` (Windows) or `./install.sh --update` (Mac/Linux). It replaces the agents, skills, hooks and `CPT_CUTTER.md` (old copies kept as `.bak-<date-time>`); your depot is not touched.
+2. **Features already planned with TASK files finish the old way** (task files, Douglas per task). New features get a plan file. Nothing to convert.
+3. Optional: ask Cutter to bring your `RULES.md` "SDD flow" and "Independent review" sections and the `MEMORY.md` "Open work" note in line with the new templates.
+4. On your next full-mode feature, run `/usage-report` and compare: the aim is about 1.0M weighted tokens per task including its review (1.5M at most) and at most one Coder re-run per task.
+
+### Known limits
+- Measured on one feature only; the per-task target still has to be confirmed on the next real feature with `/usage-report`.
+- Pelican's per-task check runs no browser and no own mutation check, so UI and mutation problems surface in Douglas's final review rather than task by task.
+
 ## v0.7.3: installer fix for Windows PowerShell 5.1, 2026-12-07
 
 ### Fixed

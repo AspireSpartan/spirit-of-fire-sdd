@@ -9,7 +9,7 @@ The system docs are the app's living record. **Isabel** (`isabel` agent) is the 
 
 Global depot (`"depot": "global"` in `.claude/spirit-of-fire.json`): run `node .claude/hooks/depot.mjs` and use the real paths from its Depot map for every `.agents/...` path here, and copy the map into Isabel's brief.
 
-**Since v0.7, start with the script.** Approved full-mode tasks carry **Doc deltas**, and `node .claude/hooks/sof.mjs archive` (no agent, no tokens) writes them into the docs. Send Isabel only for what it lists under **For Isabel** (conflicts, and older tasks without Doc deltas) with `Mission: conflict` and those lines pasted, or for settle and seed.
+**Since v0.7, start with the script.** Approved full-mode plans (v0.7.4: one Doc deltas block per plan) and older task files carry **Doc deltas**, and `node .claude/hooks/sof.mjs archive` (no agent, no tokens) writes them into the docs. Send Isabel only for what it lists under **For Isabel** (conflicts, and older tasks without Doc deltas) with `Mission: conflict` and those lines pasted, or for settle and seed.
 
 ## Pick the mode from the user's words
 

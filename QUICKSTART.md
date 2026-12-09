@@ -23,7 +23,7 @@ Open Claude Code in your project. Captain Cutter (the main conversation) offers 
 | Say | What happens | Writes files? |
 |---|---|---|
 | `/sof explore add CSV export to reports` | Cutter thinks it through with you: questions, options, risks. Each reply ends with **Settled / Open / Next**. | No. No agents either. |
-| `/sof propose` | The plan. Small fixes: one quick-task file. New features: Jerome writes a spec and task files, and asks you anything undecided. | Yes: the plan |
+| `/sof propose` | The plan. Small fixes: one quick-task file. New features: Jerome writes one plan file (and a short spec for big or unclear ones), and asks you anything undecided. Want design options? Ask for mockups and he makes them in HTML and CSS. | Yes: the plan |
 | `/sof apply` | The crew builds it, tests it, and a reviewer checks it in a real browser. Cutter stops after each step for your go (change that with `"handoff": "auto"`). | Yes: the code |
 | `/sof archive` | Files the approved work and updates the app's living docs (a script, no agent). | Yes: the docs |
 

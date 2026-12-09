@@ -39,7 +39,7 @@ Change these only when a task file explicitly says so:
 - **Porting a change between branches** (user OK each time): commit on the source branch, `git diff <hash>~1 <hash>` (leave out `MEMORY.md` and `NOTEBOOK.md`) into a scratch file, check out the target, `git apply --check`, then `git apply`. Never cherry-pick or merge unless the user asks. Run the target's tests, update the target's own `MEMORY.md`, commit with "Re-applied by hand from <branch> (<hash>)".
 
 ## SDD flow
-**Full mode:** `spec.md` → `plan.md` → `TASK-N` files (with Doc deltas, checked by `sof validate`) → code → review → `sof archive`. **Light mode:** one quick-task file per batch → code (Marines) → short review (Pelican). No task file, no code (Marines write a quick task file first).
+**Full mode:** one plan file per feature, `.agents/specs/<feature>/plan.md` (an optional short `spec.md` first for big or unclear features; checked by `sof validate`) → per task: code (the ODST or Alice) → a short review (Pelican) → one final review of the whole feature (Douglas) → `sof archive`. Features planned before v0.7.4 finish with their `TASK-N` files. **Light mode:** one quick-task file per batch → code (Marines) → short review (Pelican). No task file, no code (Marines write a quick task file first).
 
 ## Testing standard
 - **Behavior, not appearance.** Every save path a task touches is exercised end to end and the effect is checked **where it lands**: another role's page, the database row, a login attempt, the PDF, the email. A label or icon test is not proof that a feature works.
@@ -53,7 +53,7 @@ Change these only when a task file explicitly says so:
 Before changing a status value, an action name, a shared column, a settings key, an API field name or a uniqueness rule, list **everything that reads it** (grep backend, frontend, templates/PDF, email, trackers, dashboards, tests) and write the list in the task file with what each reader needs. A change that looks local often breaks a reader nobody remembered.
 
 ## Independent review
-For a feature of **3 or more tasks**, and for the fixes that come out of an audit, the review is independent (full mode only; **one** review run at the end over the feature's whole diff, not a TASK file of its own, and its findings go back in **one** fix run): Douglas (or any fresh session) gets only the spec, the task files and the diff, not the Coder's reasoning, re-tests every claim himself, and runs his own mutation checks. His verdict is APPROVED or CHANGES REQUESTED.
+Every full-mode feature ends with **one** final review over the whole diff (and so do the fixes that come out of an audit): Douglas gets the plan and the diff, not the Coder's reasoning, re-tests the claims himself, runs the browser check once and his own mutation checks. His findings go back in **one** fix run. During the build, Pelican checks each task briefly. Verdicts are APPROVED or CHANGES REQUESTED.
 
 ## Accepted decisions
 `.agents/supply/DECISIONS.md` lists what the user decided to leave as it is, and known limits. It has no cap and nothing in it is ever deleted: a changed decision gets a new entry and the old one is marked `superseded by D-n`. Check its Index before "fixing" something that looks like a gap, and add an entry when the user says "leave it".
@@ -72,7 +72,7 @@ For a feature of **3 or more tasks**, and for the fixes that come out of an audi
 - Check the word count before and after every write (PowerShell: `(Get-Content .agents/supply/MEMORY.md -Raw).Split().Count`; Mac or Linux: `wc -w .agents/supply/MEMORY.md`). Never go over 800.
 - Keep `Highest TASK number: N` near the top; update it with every new task.
 - One fact per line, about 200 characters max. Results, numbers and evidence go in the task file, never here.
-- While a feature is open: one line per task under it in **Open work**, at most about 20 words (`TASK-N short name: status`). When the feature is approved: replace those lines with one labeled line under **Finished**.
+- While a feature is open: **one** line for it in **Open work**, at most about 20 words (`[M-n|area|TASK-a..b] <feature>: plan at specs/<feature>/plan.md`); progress lives in the plan's ticked steps. (Features planned before v0.7.4 keep one line per task.) When the feature is approved: replace the line with one labeled line under **Finished**.
 - **At 700 words, ask before anything is removed.** An agent never trims or moves lines itself: it writes its line if it fits under 800 (otherwise it puts the line in its report) and reports `MEMORY.md at <n>/800 words`. Cutter asks the user: **(1) Archive** older lines (recommended: nothing is lost), **(2) Trim** lines no longer in the current task batch (deleted for good), or **(3) Both**. Only on the user's answer.
 - **Archive** = move whole lines, unchanged and with their IDs, to `.agents/supply/memory-archive/M-<first ID>.md` (oldest **Finished** lines and closed **Known issues** first; never open work or core conventions unless the user names them). One archive file holds up to 800 words; then start the next. Add or update one line per archive file in **Archive index**: file, ID range, areas, date.
 - **Reading the archive:** never read an archive file whole. Search it as plain text (not a regex) for the ID (`[M-042|`) or the area (`|auth|`) and read only the matching lines. Archive files are not loaded at session start.

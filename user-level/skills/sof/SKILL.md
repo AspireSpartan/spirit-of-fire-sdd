@@ -27,27 +27,28 @@ You and the user, nobody else. This is the cheapest way to find the hard questio
 
 1. Pick the mode (CPT_CUTTER.md 1d) and say it in one line.
 2. **Light:** write the quick task (`sdd-marine/templates/light-batch.md`). Stop with "Proposed: <path>, <n> items. Say apply."
-3. **Full:** send `jerome` with the brief from section 4; put the explore **Settled** list under "Decisions already made". His task files carry **Doc deltas** (what each task changes in the system docs) and pass `node .claude/hooks/sof.mjs validate`. Relay his questions as usual. Stop at **"Done planning."** with the task list, then "Say apply."
+3. **Full:** send `jerome` with the brief from section 4; put the explore **Settled** list under "Decisions already made", and `Mockups: yes` only if the user asked for them. He writes **one plan file** (`.agents/specs/<feature>/plan.md`: Global Constraints, Review Focus, tasks of about 400 words, one Doc deltas block) that passes `node .claude/hooks/sof.mjs validate <feature>`. Relay his questions as usual. Stop at **"Done planning."** with the task list, then "Say apply."
 4. In auto hand-off mode, go straight on to apply.
 
-## `/sof apply [TASK-N | all]`: build and review
+## `/sof apply [<feature> | TASK-N | all]`: build and review
 
 - **Light:** Marines on the quick task, then Pelican (CPT_CUTTER.md 1d, steps 2 to 5).
-- **Full:** for each open task in order: the ODST or Alice by its effort (2a), then Douglas. After the last task of a feature of 3 or more tasks, one independent review over the whole diff. Fix rounds as in 2a.
-- Gated mode stops after each unit with the usual hand-off line. Stop when the work is APPROVED: "Approved: <tasks>. Say archive."
+- **Full (a plan):** for each task in order, from the first unticked step: the ODST or Alice by its Effort (2a), then `pelican` on that task (`Task: TASK-N`). Pelican's findings go back to the same Coder in one run. When every task is APPROVED: `douglas` once, `Task: final review`. His findings all go to Alice in one run; he re-reviews only the fixes. Fix rounds as in 2a.
+- **Older task files** (planned before v0.7.4): as before, the ODST or Alice, then Douglas per task, with one independent review at the end of a feature of 3 or more tasks.
+- Gated mode stops after each unit with the usual hand-off line. Stop when Douglas says APPROVED: "Approved: <feature>. Say archive."
 
-## `/sof archive [TASK-N ...]`: close it out
+## `/sof archive [<feature> | TASK-N ...]`: close it out
 
-- **Full:** run `node .claude/hooks/sof.mjs archive` (all approved tasks not yet in the docs) or with the task numbers. The script moves approved tasks into `archive/<feature>/` and writes each task's Doc deltas into the system docs (new sections, rewritten sections, removed sections, settled answers), all or nothing per task. It costs no tokens.
+- **Full:** run `node .claude/hooks/sof.mjs archive <feature>` (or with no argument: every approved plan and task not yet in the docs). For a plan it writes the feature's Doc deltas into the system docs (new, rewritten and removed sections, settled answers), all or nothing, and sets the plan to `Status: done`; an older task file is moved into `archive/<feature>/`. It costs no tokens.
   - Exit 0: relay its lines in one or two sentences.
   - Exit 2: send `isabel` (effort low) with `Mission: conflict`, the Depot line, and the **For Isabel** lines pasted. Relay her report.
-  - Exit 1: a task is not approved or its Doc deltas have an error; say which, and send the fix to the Coder only on the user's go.
+  - Exit 1: the plan (or task) is not approved or its Doc deltas have an error; say which, and send the fix to the Coder only on the user's go.
 - **Light:** move the quick task to `.agents/tasks/archive/quick-fixes/` (system docs are not updated per batch; offer `/update-docs` at the end of the week).
 - Then offer the notebook and a fresh session (section 1c).
 
 ## Two helpers
 
-- `/sof validate [TASK-N ...]`: run `node .claude/hooks/sof.mjs validate` and relay the `FIX` lines. Every open task by default.
+- `/sof validate [<feature> | TASK-N ...]`: run `node .claude/hooks/sof.mjs validate` and relay the `FIX` lines. Every active plan and open task file by default.
 - `/sof status`: the same as `/sitrep`.
 
 ## Rules

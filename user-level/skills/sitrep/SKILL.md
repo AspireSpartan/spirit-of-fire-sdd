@@ -11,7 +11,7 @@ Give the user a short, factual status of the project at any moment. Use facts fr
 1. Run the session brief script if the project has it:
    `node "$CLAUDE_PROJECT_DIR/.claude/hooks/session-brief.mjs"` (from the project root `node .claude/hooks/session-brief.mjs` also works).
    If it is missing, read `.agents/supply/NOTEBOOK.md` and `.agents/supply/MEMORY.md` (older projects: `.agents/skills/`). With a global depot (`"depot": "global"` in `.claude/spirit-of-fire.json`), run `node .claude/hooks/depot.mjs` and use the real paths from its Depot map for every `.agents/...` path in this skill.
-2. List task files: `.agents/tasks/*.md` (open), `.agents/tasks/requires-review/*.md` (waiting for Douglas).
+2. List the plans: every `.agents/specs/*/plan.md` with `**Status:** active` (its first unticked step, and which tasks Pelican approved), and older task files: `.agents/tasks/*.md` (open), `.agents/tasks/requires-review/*.md` (waiting for Douglas).
 3. `git status --short` and `git log --oneline -3` for uncommitted work and the last commits.
 
 ## Report (this exact shape, keep it short)
@@ -20,8 +20,8 @@ SITREP
 Branch:        <branch>   (<n> uncommitted files, or "clean")
 Hand-off mode: <gated | auto>   (gated = each stage stops and waits for the user's go)
 Last commits:  <hash subject>, <hash subject>
-Open tasks:    <TASK-N names, or "none">
-For review:    <TASK-N names, or "none">
+Active plans:  <feature: next step, tasks approved n/m, final review pending|done, or "none">
+Older tasks:   <open / waiting for review TASK-N names, or "none">
 Notebook next: <item 1 of the notebook Next list>
 System docs:   <up to date | n approved tasks not applied (TASK-..), offer /update-docs | empty, offer /update-docs seed>
 Next task no.: <Highest TASK number + 1>

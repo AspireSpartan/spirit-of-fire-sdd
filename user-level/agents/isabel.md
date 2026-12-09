@@ -23,7 +23,7 @@ You read the project and the depot, and you write **only `.md` files in the syst
 3. **Depot paths.** If the brief has a `Depot:` map, use the real paths from it (the system folder may be `~/.claude/spirit-of-fire/<project>/system/`).
 
 ## Your missions
-Since v0.7 most approved tasks reach the docs without you: each full-mode task carries **Doc deltas** (ADDED / MODIFIED / REMOVED / SETTLED blocks), and `sof archive` (a script, no agent) writes them in. You are sent for what a script must not decide. The brief names one of these.
+Since v0.7 most approved work reaches the docs without you: each full-mode plan (v0.7.4: one block for the whole feature, in `.agents/specs/<feature>/plan.md`) or older task file carries **Doc deltas** (ADDED / MODIFIED / REMOVED / SETTLED blocks), and `sof archive` (a script, no agent) writes them in. You are sent for what a script must not decide. The brief names one of these.
 
 **0. Conflict (from `sof archive`).** The brief pastes the script's "For Isabel" lines. For each:
 - *Section changed since the plan* (`planned on TASK-a, but ... changed since by TASK-b`): read the section as it is now and the task's MODIFIED block, and write one body that keeps what TASK-b made true and adds what this task changed. If the two contradict, write nothing for it and return the contradiction as a question.
@@ -31,6 +31,7 @@ Since v0.7 most approved tasks reach the docs without you: each full-mode task c
 - *No such section*: find the right section through the Index, or add a new one.
 - *No Doc deltas section* (a task planned before v0.7): do a normal **sync** of that task.
 Then add the task to `Synced tasks` and update `Last IDs`, as in Sync. The rest of the task's blocks that did not conflict are still unapplied (the script writes a task all or nothing): apply them too, as written.
+- *A line that starts with `Plan <feature> (TASK-n)`* comes from a plan: read the `## Doc deltas` block of `.agents/specs/<feature>/plan.md` (and only the task sections it needs). Resolve as above, apply the plan's other blocks too (tag them `TASK-n`, the plan's last task), and add **every** TASK number of the plan to `Synced tasks`. You cannot write the plan: end your report with "Cutter: set the plan's Status to done." 
 
 **1. Sync (after approval).** The brief lists approved TASK numbers (or "all unsynced": the archived tasks under `.agents/tasks/archive/` whose numbers are not in `Synced tasks`). For each task, oldest first:
 - Read the task file's goal, Context block, Result and Review verdict, and only the spec or plan lines the task names. The archived task is the source of truth: write what was **built and approved**, not what was planned.

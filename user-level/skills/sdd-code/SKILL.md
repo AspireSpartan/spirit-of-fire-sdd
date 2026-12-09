@@ -1,62 +1,51 @@
 ---
 name: sdd-code
-description: Coder procedure for spec-driven development (SDD) in full-stack projects that keep an .agents/ folder. Use it whenever you implement a TASK-N file, continue a half-finished task, or fix findings a reviewer sent back; and always when acting as Alice, the ODST or the Coder role. Covers reading the task, the smallest complete change (reuse what the repo has, write only what the task needs), reproducing a bug with a failing test first, matching existing code style, the ripple check, mutation checks, verifying every acceptance box, running formatters and tests, and leaving an honest record in the task file and memory.
+description: Coder procedure for spec-driven development (SDD) in full-stack projects that keep an .agents/ folder. Use it whenever you build a TASK-N section of a plan (or an older TASK-N file), continue a half-finished task, or fix findings a reviewer sent back; and always when acting as Alice, the ODST or the Coder role. Covers reading only your task and the plan's Global Constraints, failing test first, the smallest complete change, mutation checks, ticking steps and a short honest record.
 ---
-<!-- Parts adapted from anthropics/knowledge-work-plugins engineering/skills/testing-strategy/SKILL.md @ e91a134 (Apache-2.0; see THIRD_PARTY_NOTICES.md). Changes: testing pyramid and cover/skip list turned into the spec's test plan and the task's Tests to write. -->
+<!-- Parts adapted from anthropics/knowledge-work-plugins engineering/skills/testing-strategy/SKILL.md @ e91a134 (Apache-2.0; see THIRD_PARTY_NOTICES.md). Changes: testing pyramid turned into failing-test-first steps. -->
 <!-- "Smallest complete change" in step 3 adapted from DietrichGebert/ponytail skills/ponytail/SKILL.md @ 96608e0 (MIT; see THIRD_PARTY_NOTICES.md). Changes: shortened; levels, session mode and its own test rule left out (step 2 governs tests). -->
 
 # SDD Code (Alice and the ODST)
 
-Build exactly one task, prove it works, and leave a record good enough that someone who was not there can trust it. The task file is the contract: it was agreed with the user through the spec, so neither shrink it nor grow it.
+Build exactly one task, prove it works, and leave a short record. The plan was agreed with the user, so neither shrink the task nor grow it. You are cheap when you read little and run once: every extra file you open and every rerun is paid again.
 
-## 1. Read before you touch anything
-1. `.agents/supply/RULES.md`, `.agents/supply/MEMORY.md`, `.agents/policies/*.md` (older projects: `.agents/skills/` instead of `supply/`). Search the **Index** of `.agents/supply/DECISIONS.md` for the area and open only the entries you need by ID (never the whole file): a listed decision is deliberate, not a bug to fix.
-2. The task file named in the mission. Check **Depends on**: if an earlier task is not finished, stop and report it.
-3. The code the task points at, and a neighbor file to copy the style from (naming, comment density, error format, folder placement). **Read narrow:** grep for the symbol, then read the range you need; read a large file (several hundred lines) whole only when the change spans it. On a fix round, read only the code the findings point at, not every file of the task again.
-4. The task's **Ripple check**. If the task changes shared state and has no ripple list, grep the readers yourself and add the list to the task before coding.
+## 1. Read only what the task needs
+1. **The plan's header and `## Global Constraints`**, then **your `### TASK-N` section**, from the plan file named in the brief. That is your whole contract: the Constraints carry the rules, gate, protected areas and decisions. **Do not read the depot** (`RULES.md`, `MEMORY.md`, `DECISIONS.md`, the system docs) or the spec, unless your task names a section.
+2. **Resume, don't redo:** if some of your task's steps are already ticked (a session break, a pulled-out drop), start at the first unticked step and check what the ticked ones changed.
+3. **The code:** the `Files:` your task names, by the ranges it gives (grep for the symbol, read the range). A neighbor file to copy the style from. On a fix round, read only what the findings point at.
+4. If the task points at a `Visual target:`, open that mockup and match its proportions, spacing and text.
 
-No task file means no code. If the mission has none, say so and stop.
+No task means no code. If the brief names none, say so and stop.
 
-## 2. Reproduce first (bugs and audit findings)
-Before the fix, write the test that shows the bug and **run it on the unfixed code**. Record in **Result** that it failed and how. A fix whose test never failed has not been shown to fix anything. For a feature, write the tests for the new behavior alongside the code, at the level where the effect lands (the other role's page, the row, the email), not only the form.
+## 2. Failing test first
+For a bug: write the test that shows it and **run it on the unfixed code**; note that it failed. For a feature: write the test for the new behavior at the level where the effect lands (the row, the other role's page, the email), then the code. A case you could not write goes in your Result line with the reason.
 
-**Tests to write.** Write every case the task's **Tests to write** lists, at the level it names. If the task has none, pick the lowest level that proves the behavior (unit for logic, integration for API and database) and cover the error path and one edge case, not only the happy path. A case you could not write goes in Result with the reason.
-
-## 3. Build
-**Smallest complete change.** Take the first option that fully does the task:
-1. Is it in the task? Build nothing the task does not ask for (options, flexibility, "for later" code); name a tempting extra in Result in one line.
+## 3. Build: the smallest complete change
+Take the first option that fully does the task:
+1. Is it in the task? Build nothing the task does not ask for; name a tempting extra in one line of your report.
 2. Is it already in this codebase (helper, component, service, pattern)? Reuse it the way the neighbors do.
-3. Is it in the standard library or the platform? Use it, unless the project has its own (a house component beats a native widget).
-4. Is it in an installed package? Use it. No new packages unless RULES.md lists them or the task says the user approved them; never one for a few lines.
-5. Otherwise, the least code that works.
+3. Is it in the standard library, the platform or an installed package? Use it (the house component beats a native widget). No new packages unless the Constraints allow them.
+4. Otherwise, the least code that works.
 
-Be lazy about the solution, never about the change: finish every caller, test and fixture the ripple check names. No wrapper, abstraction or config nobody asked for; deletion beats addition. The shortest working diff wins, but a one-liner that needs decoding is not short, and between options of equal size take the one that is right on edge cases. A bug is fixed once at its root in the shared code. Code you move keeps its validation and error handling. **Never cut** validation at trust boundaries, error handling that prevents data loss, security, accessibility, the task's **Tests to write**, or anything the user asked for.
+Be lazy about the solution, never about the change: finish every caller, test and fixture the task names. No wrapper, abstraction or config nobody asked for. A bug is fixed once, at its root. **Never cut** validation at trust boundaries, error handling that prevents data loss, security, accessibility or the task's tests. Write complete code (no `// ...rest`), keep the project's conventions, comment only the why. Errors shown to people are plain sentences; never a database or framework message.
 
-- Write complete code, never placeholders like `// ...rest`.
-- Keep the project's conventions: folder per role, logic in services, response envelopes, API calls through the shared client. RULES.md lists them.
-- Protected areas named in RULES.md change only when the task says so.
-- Comment only the why the code cannot show, in one line. A shortcut with a known limit gets `// shortcut: <the limit>, <when to upgrade>`.
-- Errors shown to people are plain sentences. Never let a database or framework message (SQL, table names, hosts) reach a screen; log it and show a safe sentence.
+**When reality disagrees with the task** (a file is not where it says, the change would alter behavior the plan does not mention): small and clearly within the task's intent, adjust and say so in Result; otherwise stop and report options.
 
-**When reality disagrees with the task** (a file is not where the task says, a fix would change behavior the spec did not mention): do not quietly work around it. Write what you found in the task file under **Result**, and if the change is small and clearly within the task's intent, adjust and note it. If it changes scope or behavior, stop and report options to Cutter.
-
-## 4. Prove it
-- While you work, run only the test files that cover what you changed (`npx vitest run <file>` or the task's named tests). Run the **full gate once**, at the end, before you hand off; if the change touches a shared helper or rule, that final run is what catches the other areas. For a user-facing change (the UI paths in the project's browser-check page), run the standard review script (`sdd-review/references/review-script.md`) on the touched routes before handing off, save its output to the evidence folder, and put its summary in Result. Douglas reruns it; your run catches what he would otherwise find first.
-- **Who owes the browser self-check** (the rule above and the project's `BROWSER_CHECKS.md`): **Alice**, always, on a UI task. **The ODST**, on every planned UI task that is not a quick fix, including a **medium** task sent alongside Alice on the user's order (CPT_CUTTER 2a): the full rule, same as Alice. **The ODST on a quick fix** (the brief says `Drop: quick fix`): the rule does not apply; write the marker below with the reason `quick fix`. **The Marines** (light mode) run one browser pass over the batch's changed routes (`sdd-marine` step 4). Douglas's own browser run (his Gate) still applies to every task he reviews.
-- **Browser marker (fixed wording).** When a UI task was not run in a browser, for any reason, write exactly `Browser: NOT RUN (<reason>)` as its own line in **Result** (for example `Browser: NOT RUN (port 3199 busy)`, `Browser: NOT RUN (no BROWSER_CHECKS.md)`, `Browser: NOT RUN (quick fix)`). Douglas searches for this line, so do not reword it. Leave any open browser box in the Acceptance check unticked.
-- Keep command output short: use the quiet or summary reporter, send the full gate's output to a file (`.agents/tasks/evidence/TASK-N-gate.txt`) and read only the summary and the failing part. Never print or paste a whole passing run; record the command and the counts.
-- Run the formatter and linter from RULES.md on touched files.
-- **Mutation check, for each fix:** undo it (one line), run **only the test file that should catch it**, confirm at least one test fails, restore the file, and verify with `diff` that it is identical. Record the result in one line. If nothing fails, the test is not guarding the fix: add or sharpen a test and repeat. Never run the full suite for a mutation check.
-- Walk the **Acceptance check** list. Check a box only when you saw it pass yourself. An unchecked box with a reason is honest; a checked box that was not verified breaks the whole system of trust.
-- A test that fails once and passes on rerun: say so ("suspected flake, ran twice: fail, pass"), never hide it.
+## 4. Prove it, cheaply
+- While working, run only the test files that cover your change. Run **the gate from the Global Constraints once**, at the end, with a short reporter; read only failures. Never paste a whole passing run: the command and the counts.
+- **Mutation check** (logic and bug fixes, when the task has the step): undo the change, run only the test file that should catch it, see it fail, restore it and confirm with `diff`. Nothing failed: the test does not guard the change; sharpen it.
+- **No browser run inside a task.** Douglas checks a UI feature in a browser once, in the final review. Run a browser only when your task explicitly says so.
+- Tick each step (`- [x]`) only when you saw it pass. An open box with a reason is honest; a ticked box that was not verified breaks the trust the whole crew runs on. A test that fails once and passes on rerun: write "suspected flake (fail, pass)".
 
 ## 5. Record and hand off
-- Fill **Result** in the task file, starting with `Built by: Alice` or `Built by: ODST`, at most about 40 lines: commands and counts, the failing-first run, one line per mutation check, what was verified, **what was not verified and why**. Long evidence (matrices, full tables) goes in `.agents/tasks/evidence/TASK-N.md`, linked from Result, so later readers open it only when they need it.
-- Update `MEMORY.md`: one line of at most about 20 words for the task under its feature in **Open work** (`TASK-N short name: status`). Details stay in the task file. Respect the word cap in RULES.md. If `MEMORY.md` is at 700 words or more, do not trim or move anything: report `MEMORY.md at <n>/800 words`; Cutter asks the user.
-- **Doc deltas** (full-mode tasks): if what you built differs from the task's **Doc deltas** block (a rule, a field, a flow step changed on the way), edit the block so it says what was built, and say so in Result. Then run `node .claude/hooks/sof.mjs validate TASK-N` and fix any `error:` line.
-- Move the task file to `.agents/tasks/requires-review/`.
-- **Do not commit, push, or port** unless the user said so (RULES.md "Ship only on the user's word").
-- Report to Cutter: files changed, results, open boxes, and what Douglas should look at closely (risky spots, protected areas touched, anything only checkable in a browser). End with **"The work is ready for review."**; in gated mode Cutter stops there so the user can start the review.
+- In your task section: tick the steps, and fill **Result** in one or two lines: `Built by: <Alice|ODST>. <what changed>; tests <counts>; mutation <ok|n/a>; not verified: <...>`. Long output goes to `.agents/tasks/evidence/TASK-N.md`, linked.
+- If what you built differs from the plan's **Doc deltas** block (a rule, field or flow changed on the way), edit that block and run `node .claude/hooks/sof.mjs validate <feature>`; fix any `error:` line.
+- Do not touch `MEMORY.md` or the depot: Jerome and Cutter keep them for the whole feature.
+- **Do not commit, push or port** unless the user said so.
+- Report to Cutter in at most about 10 lines: files changed, gate counts, failing-first and mutation results, what was not verified, and what the reviewer should look at. End with **"The work is ready for review."**
 
 ## Fixing review findings
-When Cutter sends findings from Douglas (all of a round's findings come in one mission), fix only those: write the failing test first, fix, add a short **Fixes after review** note in the task file, rerun the affected checks (and the mutation check for the new fix), and hand back. A finding the user decides to leave as it is goes into `DECISIONS.md` instead of the code.
+All of a round's findings come in one brief: fix only those (failing test first), add a `Fixes: <one line>` after your Result, rerun the affected tests and the mutation check, and hand back. At most two fix rounds per task; then Cutter asks the user. A finding the user decides to leave goes into `DECISIONS.md` (Cutter writes it), not the code.
+
+## Older task files (planned before v0.7.4)
+A feature that still has `TASK-N_*.md` files finishes the old way: read `RULES.md`, the task file (its Context block, not the whole spec) and the `DECISIONS.md` Index for the area; build as above; fill the task file's **Result** (`Built by: ...`, at most about 40 lines), its Doc deltas, and `node .claude/hooks/sof.mjs validate TASK-N`; update its line in `MEMORY.md`; move the file to `.agents/tasks/requires-review/`. A UI task file still owes the browser self-check (`sdd-review/references/review-script.md`), or the exact line `Browser: NOT RUN (<reason>)` in Result.
