@@ -9,7 +9,7 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 | In the game | In this setup | What it does | Model |
 |---|---|---|---|
 | **Captain Cutter** | The main Claude conversation | Talks with you, picks who takes each job, sets the effort, asks you questions, reports back | your session model (Sonnet recommended) |
-| **Jerome** (Red Team leader) | `jerome` agent | **Planner**: writes the spec, the plan and the task files. Never writes code. | Opus |
+| **Jerome** (Red Team leader) | `jerome` agent | **Planner**: writes one plan file per feature (and a short spec for big or unclear ones; HTML mockups when you ask). Never writes code. | Opus |
 | **Alice** | `alice` agent | **Coder** for the hard tasks: builds high-effort tasks, tasks the ODST hand back, and review fixes, and proves each one works | Sonnet |
 | **ODST** (Orbital Drop Shock Troopers) | `odst` agent | **Light Coder**: builds the tasks Jerome marked **low** or **medium** effort, with the same proof rules as Alice. Hands anything harder back to Alice. | Haiku |
 | **Douglas** | `douglas` agent | **Reviewer and Auditor**: reviews finished work in a browser (Playwright), and **audits** an existing module before fixes are planned. Approves or sends it back. | Sonnet |
@@ -21,9 +21,17 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 | **Supply depot** | `.agents/` in each project, or a global folder per project and branch | Rules, memory, notebook, **decisions**, **system docs**, policies, specs, tasks: what every unit reads first | |
 | **Armory** | `~/.claude/skills/` | Skills any unit can pick up (debug, architecture, ...) | |
 
-**In one sentence:** you give the order, Cutter decides whether it runs in **light mode** (the Marines fix it, Pelican checks it) or **full mode** (Jerome plans, the ODST or Alice builds each task by its effort, Douglas reviews), and every job leaves a written record in the supply depot.
+**In one sentence:** you give the order, Cutter decides whether it runs in **light mode** (the Marines fix it, Pelican checks it) or **full mode** (Jerome writes one plan, the ODST or Alice builds each task by its effort, Pelican checks each task, Douglas reviews the whole feature once), and every job leaves a written record in the supply depot.
 
 > **New here?** Read [`QUICKSTART.md`](QUICKSTART.md): install, set up, and the four verbs, on one page.
+
+**New in v0.7.4** (see `CHANGELOG.md`): **a leaner full mode.** A side-by-side test on one feature showed where full mode's tokens went: the format of the plan cost more than the agents did (2.7 times per task with the same coder), and review cost about 5 times per task. The crew stays; how it plans, codes and reviews changes:
+- **Jerome writes one plan file per feature** (`.agents/specs/<feature>/plan.md`), read top to bottom: **Global Constraints** copied from the depot (rules, gate, protected areas, the `D-n` and `Q-n` lines that apply), a **Review Focus**, tasks of about 400 words with exact files, interfaces and small checkbox steps, and **one** Doc deltas block for the whole feature. No more TASK files of 2,000+ words. A short `spec.md` only for big or unclear features. He plans once.
+- **The ODST and Alice read only their task and the Global Constraints**: no depot, no spec. No proof work before the first edit; failing test first, tick the steps, one Result line. After a break they resume at the first unticked step.
+- **Pelican checks each task** (its diff, its tests, a few calls), and **Douglas reviews the whole feature once** at the end: the gate, one browser run, his own mutation checks. All his findings go to Alice in one run.
+- **HTML mockups only when you ask** for them: Jerome makes the options in HTML and CSS, you pick one, and the plan points at it as the visual target.
+- **Cutter's orders are about half as long** (5,055 to 2,653 words, paid on every turn), and easy requests never go to Jerome.
+- `sof validate` and `sof archive` read plan files; the session brief shows the active plan and its next step. Features already planned with TASK files finish the old way.
 
 **New in v0.7.1** (see `CHANGELOG.md`): **an opt-in superpowers path for maintenance, global living docs, and a branch-guard fix.**
 - **`superpowers on`** (maintenance only, off at the start of every session): bug fixes, UAT feedback and polish go to one agent that uses the [obra/superpowers](https://github.com/obra/superpowers) skills (systematic debugging, TDD with a mutation check, verification, its own review); Douglas still reviews. Builds always stay on Spirit of Fire. The rule is one global file, `~/.claude/spirit-of-fire/SUPERPOWERS.md`; the installer asks whether to load it in every project. See **Superpowers and living docs** below.
@@ -32,8 +40,8 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 
 **New in v0.7** (see `CHANGELOG.md`): **four verbs, a script for the mechanical steps, and a Mac/Linux installer**, borrowing the best ideas from [OpenSpec](https://github.com/Fission-AI/OpenSpec) (ideas only, no code copied).
 - **The front door:** `/sof explore`, `/sof propose`, `/sof apply`, `/sof archive` (or just say the word). You no longer need to know the crew; Cutter picks the units underneath. **Explore** is new: Cutter thinks the idea through with you and writes no files and sends no agents until you say "propose", the cheapest place to find the hard questions.
-- **Doc deltas (full mode):** each task file says what it changes in the system docs as `ADDED` / `MODIFIED` / `REMOVED` / `SETTLED` blocks with `WHEN`/`THEN` scenarios. Jerome writes them, the Coder corrects them if the build differs, Douglas checks them.
-- **The `sof` script** (`node .claude/hooks/sof.mjs`, no packages, no tokens): `validate` checks task files before anyone builds from them, and `archive` writes approved tasks' Doc deltas into the system docs. **Isabel is now sent only for conflicts** (a section changed since the plan, a question already settled) and for tasks planned before v0.7.
+- **Doc deltas (full mode):** each plan (v0.7.4; before that, each task file) says what it changes in the system docs as `ADDED` / `MODIFIED` / `REMOVED` / `SETTLED` blocks with `WHEN`/`THEN` scenarios. Jerome writes them, the Coder corrects them if the build differs, Douglas checks them.
+- **The `sof` script** (`node .claude/hooks/sof.mjs`, no packages, no tokens): `validate` checks plans (and older task files) before anyone builds from them, and `archive` writes an approved plan's Doc deltas into the system docs. **Isabel is now sent only for conflicts** (a section changed since the plan, a question already settled) and for tasks planned before v0.7.
 - **`install.sh`** for macOS and Linux, with the same questions, options and safety rules as `install.ps1`.
 - A guide to **benchmark Spirit of Fire against OpenSpec** on the same feature with `/usage-report --baseline` (`docs/benchmark-openspec.md`).
 
@@ -92,7 +100,7 @@ Spirit-of-Fire-SDD/
     │   ├── settings.json          turns on the session brief, branch guard and the two reminders
     │   ├── spirit-of-fire.json    YOUR settings: allowed branches, notebook reminder level, hand-off mode, depot
     │   └── hooks/
-    │       ├── sof.mjs                `sof validate` (checks task files) and `sof archive` (writes Doc deltas into the system docs)
+    │       ├── sof.mjs                `sof validate` (checks plans and task files) and `sof archive` (writes Doc deltas into the system docs)
     │       ├── session-brief.mjs      session start: branch, depot map, notebook "In progress"/"Next"
     │       ├── depot.mjs              works out where the depot is (project or global, which branch)
     │       ├── branch-guard.mjs       blocks push/merge/PR to branches not on your list
@@ -111,7 +119,8 @@ Spirit-of-Fire-SDD/
         ├── usage/                 usage reports, one folder per run (ignored by git)
         ├── policies/              your company, client or personal rules (empty; Jerome asks at setup)
         ├── specs/                 one folder per request
-        └── tasks/                 TASK-N files → requires-review/ → archive/
+        ├── specs/<feature>/       plan.md (one per feature), optional spec.md, mockups/ when asked
+        └── tasks/                 evidence/, archive/quick-fixes/ (and TASK-N files from before v0.7.4)
 ```
 
 **Why two parts?** The Spartans and their skills are the same in every project, so they live in your user folder (`C:\Users\<you>\.claude\` on Windows, `~/.claude/` on macOS and Linux). Each project only brings its own supply depot, because rules and memory are different per project.
@@ -281,7 +290,7 @@ You talk to Cutter as usual. He decides who takes the job and tells you in one l
 |---|---|
 | `/sof explore <idea>` / "let's think this through" | **Cutter alone**: questions, options and risks with you; no files, no agents. Ends each turn with Settled / Open / Next. Say "propose" when ready. |
 | `/sof propose` / "plan it" | Light: Cutter writes the quick task. Full: **Jerome** writes the spec and tasks (with Doc deltas), checked by `sof validate`. |
-| `/sof apply` / "build it" | Marines then Pelican (light), or the ODST or Alice then Douglas per task (full). |
+| `/sof apply` / "build it" | Marines then Pelican (light), or per task the ODST or Alice then Pelican, and Douglas once at the end (full). |
 | `/sof archive` / "archive it" | The `sof` script files the approved tasks and writes their Doc deltas into the system docs. **Isabel** only for conflicts. |
 | "Set up this project" / "first mission" | **Jerome** inspects the code and fills in `RULES.md`, `MEMORY.md` and the `CLAUDE.md` header for you to review (`sdd-setup`). Also works for moving an older project's `CLAUDE.md` / `.agents` into this layout. |
 | "The save button on the profile page is misaligned" | **Marines**: Cutter writes a one-page quick task, the Marines fix and test it, **Pelican** checks it, Cutter archives it. |
@@ -319,7 +328,7 @@ Both modes use the same `RULES.md`, `MEMORY.md`, policies, `DECISIONS.md`, syste
 
 ### Who builds a task: the ODST or Alice
 Jerome writes a **Suggested effort** at the top of every task, and that decides the builder:
-- **low** or **medium** → the **ODST** (Haiku, cheaper). Same rules as Alice: failing test first for a bug, a mutation check for every fix, the full gate once, and Douglas reviews it.
+- **low** or **medium** → the **ODST** (Haiku, cheaper). Same rules as Alice: failing test first, a mutation check for logic and bug fixes, the gate once; Pelican checks the task and Douglas reviews the whole feature.
 - **high** (protected areas, migrations, security, money, dates and time zones) → **Alice** (Sonnet).
 - If the ODST find the task is harder than it looked, they stop and say **"Needs Alice"**, and Cutter sends Alice on the same task.
 - If Douglas sends findings back, **Alice** fixes them, even on an ODST task.
@@ -454,14 +463,14 @@ Hooks are small scripts Claude Code runs by itself at certain moments. They work
 ## The rules every unit follows
 
 These are built into `CPT_CUTTER.md` and the skills:
-1. **No task file, no code.** Even Marines write a short quick task first.
+1. **No plan or task file, no code.** Even Marines write a short quick task first.
 2. **Ask before acting** when something is unclear or conflicts with the plan: 2 to 4 options, recommended first, then act on your answer.
 3. **Check boxes only when verified.** An open box with a reason is fine; a box ticked without checking is not.
 4. **Policies** in `.agents/policies/` bind everyone. The folder starts empty: during setup Jerome asks whether you have company, client or personal rules (Git connectivity, allowed services, data handling, licenses) and writes one policy file per rule set from what you give him, never from a guess. Add one later by telling Cutter "add a policy: ...".
 5. **Memory** (`MEMORY.md`, max 800 words) is updated after every job; at 700 words Cutter asks whether to archive older lines, trim them, or both, and never removes anything before you answer. **Notebook** (`NOTEBOOK.md`, max 50 lines) is written only when you ask. **Decisions** (`DECISIONS.md`, no cap, never deleted, only superseded) hold what you chose to leave as it is. Memory lines and decisions carry IDs (`M-042`, `D-017`), and agents read the index, then only the entry they need. **System docs** (`.agents/system/`, kept by Isabel after each approved task) say how the app works now; their settled answers (`Q-007`) are checked **before anyone asks you a question**, so you are not asked the same thing twice.
 6. **Prove it:** the spec's **test plan** names what must be tested and at which level, each task lists its **Tests to write**, a bug gets a failing test **before** the fix, every fix gets a **mutation check** (undo it, a test fails, restore it), and tests check the effect **where it lands** (the other role's page, the row, the email), on isolated data only.
 7. **Ripple check** before changing shared state: list everything that reads it.
-8. **Independent review** for features of 3+ tasks and for an audit's fixes: Douglas sees only the spec, the tasks and the diff, and runs his own mutation checks. Every review also checks the tests against the plan and looks at the changed lines for security, performance and correctness problems.
+8. **One final review per feature** (and for an audit's fixes): Douglas sees the plan and the whole diff, not the Coders' reasoning, runs the browser check once and his own mutation checks. Every review also checks the tests against the plan and looks at the changed lines for security, performance and correctness problems.
 9. **Ship only on the user's word:** commit, push, merge and porting.
 
 ---

@@ -20,7 +20,7 @@ Spirit of Fire SDD is MIT licensed (see `LICENSE`). It includes or adapts the fo
 - License: Apache License 2.0. A copy is in `licenses/Apache-2.0-anthropics-knowledge-work-plugins.txt` (the license text only; the upstream file has unrelated lines after the license, which are left out).
 - What was adapted (v0.5.1), rewritten in Spirit of Fire's own words and shortened:
   - `user-level/skills/sdd-review/SKILL.md`: the review dimensions (security, performance, correctness, maintainability) as a pass over the changed lines in step 2.6; an area tag on each finding; a "Looks good" line in the verdict.
-  - `user-level/skills/sdd-plan/SKILL.md` and `templates/spec.md`, `templates/task.md`: the testing pyramid and the cover/skip list as the spec's **Test plan** and the task's **Tests to write**.
+  - `user-level/skills/sdd-plan/SKILL.md` and `templates/plan.md`: the testing pyramid as each plan task's failing-test-first steps (before v0.7.4: the spec's **Test plan** and the task file's **Tests to write**).
   - `user-level/skills/sdd-code/SKILL.md`: the Coder writes the task's **Tests to write** at the level named.
 - Each changed skill carries a comment under its front matter naming the source. No other files from that repository are included.
 
@@ -44,6 +44,6 @@ Spirit of Fire SDD is MIT licensed (see `LICENSE`). It includes or adapts the fo
 - Source: https://github.com/Fission-AI/OpenSpec (https://openspec.dev). License: MIT.
 - **No code or text was copied.** Four ideas were reimplemented in Spirit of Fire's own words and code:
   - the propose / apply / archive workflow with an explore step before it (`user-level/skills/sof/SKILL.md`, `CPT_CUTTER.md` section 0);
-  - spec deltas as ADDED / MODIFIED / REMOVED requirements with WHEN / THEN scenarios (the **Doc deltas** block in `user-level/skills/sdd-plan/templates/task.md`; SETTLED is Spirit of Fire's own);
+  - spec deltas as ADDED / MODIFIED / REMOVED requirements with WHEN / THEN scenarios (the **Doc deltas** block in `user-level/skills/sdd-plan/templates/plan.md`; SETTLED is Spirit of Fire's own);
   - a small CLI that validates change files and merges deltas into the living specs on archive (`project-template/.claude/hooks/sof.mjs`, written from scratch for Spirit of Fire's system docs).
 - Because nothing was copied, no license file is included; this entry is an acknowledgement.

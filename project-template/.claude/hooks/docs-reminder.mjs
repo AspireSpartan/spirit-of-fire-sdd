@@ -1,5 +1,6 @@
 // Spirit of Fire: docs reminder (UserPromptSubmit hook), the system-docs cousin of the notebook reminder.
-// When a task has been approved (its file moved to the archive) and Isabel has not applied it
+// When a plan has passed its final review (or, for features planned before v0.7.4, a task file was
+// approved and moved to the archive) and Isabel has not applied it
 // to the system docs yet, Cpt. Cutter is told once to offer to archive it (sof archive; Isabel only for conflicts).
 // The first prompt of a session only records what is already unsynced (the session brief has
 // reported that); after that it reminds again each time a newly approved task appears.
@@ -27,16 +28,20 @@ try {
   const first = !existsSync(marker);
   const seen = first ? [] : JSON.parse(readFileSync(marker, 'utf8') || '[]');
   mkdirSync(stateDir, { recursive: true });
-  writeFileSync(marker, JSON.stringify([...new Set([...seen, ...status.unsynced])]));
+  const keys = [...status.unsynced.map((n) => `TASK-${n}`), ...(status.plans || []).map((f) => `plan:${f}`)];
+  writeFileSync(marker, JSON.stringify([...new Set([...seen, ...keys])]));
   if (first) process.exit(0);
 
-  const fresh = status.unsynced.filter((n) => !seen.includes(n));
+  const fresh = keys.filter((k) => !seen.includes(k));
   if (!fresh.length) process.exit(0);
+  const freshTasks = fresh.filter((k) => k.startsWith('TASK-')).map((k) => Number(k.slice(5)));
+  const freshPlans = fresh.filter((k) => k.startsWith('plan:')).map((k) => `plan ${k.slice(5)}`);
+  const what = [...freshPlans, ...(freshTasks.length ? [taskList(freshTasks)] : [])].join(', ');
 
   console.log(
-    `DOCS REMINDER: newly approved and not yet in the system docs: ${taskList(fresh)}` +
-      (status.unsynced.length > fresh.length ? ` (${status.unsynced.length} unsynced in all)` : '') + '. ' +
-      'Cpt. Cutter: after answering, ask the user once: "' + taskList(fresh) +
+    `DOCS REMINDER: newly approved and not yet in the system docs: ${what}` +
+      (keys.length > fresh.length ? ` (${keys.length} unsynced in all)` : '') + '. ' +
+      'Cpt. Cutter: after answering, ask the user once: "' + what +
       ' was approved. Archive it now? (applies its Doc deltas to the system docs with a script, no agent)". ' +
       'On a yes run: node .claude/hooks/sof.mjs archive. Send Isabel only for the lines it prints under "For Isabel" (update-docs skill).'
   );

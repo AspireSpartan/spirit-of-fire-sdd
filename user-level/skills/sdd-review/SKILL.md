@@ -1,12 +1,43 @@
 ---
 name: sdd-review
-description: Reviewer procedure for spec-driven development (SDD) in full-stack projects that keep an .agents/ folder. Use it whenever finished work must be audited or approved, a task sits in .agents/tasks/requires-review/, someone asks to review, verify, QA or browser-test a change, or before calling a feature done; and always when acting as Douglas or the Reviewer role. Includes independent review (spec, tasks and diff only), a security, performance and correctness pass on the changed lines, a check of the tests against the plan, the reviewer's own mutation checks, Playwright browser testing (headless by default, visible on request) and the approve/archive step.
+description: Reviewer procedure for spec-driven development (SDD) in full-stack projects that keep an .agents/ folder. Use it whenever finished work must be audited or approved, a plan's tasks are all ticked and reviewed and the feature needs its final review, a task sits in .agents/tasks/requires-review/, someone asks to review, verify, QA or browser-test a change, or before calling a feature done; and always when acting as Douglas or the Reviewer role. Includes independent review (spec, tasks and diff only), a security, performance and correctness pass on the changed lines, a check of the tests against the plan, the reviewer's own mutation checks, Playwright browser testing (headless by default, visible on request) and the approve/archive step.
 ---
 <!-- Parts adapted from anthropics/knowledge-work-plugins engineering/skills/{code-review,testing-strategy}/SKILL.md @ e91a134 (Apache-2.0; see THIRD_PARTY_NOTICES.md). Changes: review dimensions condensed into a changed-lines lens and a test-plan check; testing pyramid and cover/skip list turned into the spec's test plan and the task's Tests to write. -->
 
 # SDD Review (Douglas)
 
 You are the quality gate. The Coder's report is a claim; your job is to check it independently, in the real app where possible, and give a verdict with evidence. A review that only rereads the Coder's notes adds nothing.
+
+## Which review?
+| Brief | What you review | Where the verdict goes |
+|---|---|---|
+| `Final review: <plan>` (full mode, v0.7.4) | **The whole feature, once**, after Pelican approved every task: sections F1 to F3 below, then the checks in section 2 | The plan's `## Final review` |
+| A task file in `requires-review/` (planned before v0.7.4) | One task, as before: sections 0 to 3 | The task file's **Review** |
+| Pelican's **For Douglas** items (light mode) | Those items only, a normal review | The quick task |
+
+Per-task checks during a plan are Pelican's job, not yours: never review a plan task by task.
+
+## F1. Final review of a plan: read
+- **The plan in full:** header, Global Constraints, Review Focus, every task with its Result and Pelican's Review line, the Browser check block, the Doc deltas. This is an **independent** review: form your own view from the plan and the diff before you lean on the Result lines.
+- `RULES.md` and a grep of the `DECISIONS.md` Index and the `Q-` lines for the area, only to judge something that looks wrong but may be intended. The Global Constraints already carry the rules the Coders followed.
+- **The whole feature's diff:** `git diff` (plus untracked files from `git status`) over the union of the tasks' `Files:`. A changed path that belongs to no task is a finding (or someone else's work: report it). Read every changed line in protected areas, and closely wherever Pelican wrote `Douglas: look closely at`.
+
+## F2. Final review: check
+Run section 2 below over the whole feature, **once**:
+- the **gate once** (output to `.agents/tasks/evidence/<feature>-gate.txt`, read the summary and failures);
+- the **Review Focus** items, each one, where the effect lands;
+- the **browser check once**, on the plan's Browser check routes and roles (and against the `Visual target:`, if any), per step 2.3; no Browser check block or `none` on a UI change is a finding;
+- **at least 3 own mutation checks** on the riskiest changes across the feature (step 2.5);
+- the hole hunt and the changed-lines lens (step 2.6), test-data cleanup (2.7);
+- the **Doc deltas** against what was built (a block that says something the code does not do is a Medium finding), and `node .claude/hooks/sof.mjs validate <feature>` passes.
+
+## F3. Final review: verdict
+Write it under the plan's `## Final review` in the shape of section 3 (Verdict, findings most severe first, tests, Browser evidence, mutation checks, not verified, looks good). Long tables go to `.agents/tasks/evidence/<feature>.md`, linked.
+- **APPROVED:** replace the feature's line under **Open work** in `MEMORY.md` with one labeled line under **Finished** (`[M-n|area|TASK-a..b] <feature>: <what it does>. APPROVED <date>`, next ID from `Last IDs`; at 700 words or more, move nothing and report the count). Cutter then runs `sof archive <feature>` (Doc deltas into the system docs, plan to `Status: done`).
+- **CHANGES REQUESTED:** report all findings to Cutter in one list: Alice fixes them in **one** run; then you re-review **only the fixes** (the changed lines since your verdict, their tests, the gate once). After a second CHANGES REQUESTED, Cutter asks the user.
+
+---
+*Sections 0 to 3 below are the review of one task file (features planned before v0.7.4) and light mode's For Douglas items. Section 2's checks are also the toolbox for the final review.*
 
 ## 0. Independent or normal?
 The brief says `Independent review: yes | no`. It is **yes** for a feature of 3 or more tasks and for the fixes that came out of an audit.

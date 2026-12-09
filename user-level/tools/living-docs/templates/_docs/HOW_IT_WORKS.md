@@ -7,8 +7,8 @@ You give the order; **Captain Cutter** (the main Claude conversation) decides wh
 
 ## The four verbs
 - **explore**: think it through with Cutter; no files, no agents.
-- **propose**: plan it (light: one quick task; full: Jerome writes the spec and tasks with Doc deltas).
-- **apply**: build and review (light: Marines then Pelican; full: the ODST or Alice per task, then Douglas).
+- **propose**: plan it (light: one quick task; full: Jerome writes one plan file per feature, with one Doc deltas block).
+- **apply**: build and review (light: Marines then Pelican; full: per task the ODST or Alice, then Pelican; Douglas once for the whole feature).
 - **archive**: `node .claude/hooks/sof.mjs archive` files approved tasks and writes their Doc deltas into the system docs; Isabel only for conflicts.
 
 ## Modes
@@ -20,7 +20,7 @@ You give the order; **Captain Cutter** (the main Claude conversation) decides wh
 Rules, memory, decisions, notebook, policies, system docs, specs and tasks. It lives in the project (`.agents/`, committed or ignored) or in `~/.claude/spirit-of-fire/<project>/` (shared files at the top, one folder per branch under `branches/`). The setting is `depot` in each project's `.claude/spirit-of-fire.json`, which only you edit.
 
 ## Rules that always hold
-- No task file, no code.
+- No plan or task file, no code.
 - Ask before acting when something is unclear; check the settled answers (`Q-n`) and decisions (`D-n`) first.
 - A bug gets a failing test before the fix; every fix gets a mutation check.
 - Commit, push, merge and porting wait for your word. The branch guard blocks branches not in `allowedBranches`.

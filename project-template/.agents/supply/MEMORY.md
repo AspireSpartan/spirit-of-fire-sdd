@@ -11,7 +11,7 @@ Max 800 words; check the word count before and after every write. At 700 words, 
 - <[M-002|area|-] environment quirks and traps, one line each>
 
 ## Open work
-While a feature is open, one line per task under it, at most about 20 words: `TASK-N short name: status`. When the feature is approved, replace its lines with one line under Finished.
+While a feature is open, one line for it (its plan path); progress lives in the plan's ticked steps. (Features planned before v0.7.4: one line per task, `TASK-N short name: status`.) When the feature is approved, replace its lines with one line under Finished.
 - <[M-003|area|TASK-a..b] feature (planned date, spec path): one-line summary>
   - <TASK-N short name: status>
 

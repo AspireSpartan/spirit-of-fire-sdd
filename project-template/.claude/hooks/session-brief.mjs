@@ -3,10 +3,10 @@
 // what it prints to the conversation, so Cpt. Cutter opens with a status report
 // without the user having to say "read the notebook".
 // Never fails the session: any error just prints a shorter brief.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveDepot, ensureBranchFolder, mapLines } from './depot.mjs';
-import { systemStatus, taskList } from './system-docs.mjs';
+import { systemStatus, taskList, specsDir } from './system-docs.mjs';
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 
@@ -70,6 +70,33 @@ if (depot.mode === 'global') {
   out.push('Depot: in the project (.agents/), ignored by git.');
 }
 
+// Active v0.7.4 plans on this branch, with the first open step: where the next Coder resumes.
+try {
+  const dir = specsDir(depot);
+  const branchNow = depot.branch ? depot.branch.name || depot.branch : '';
+  const active = [];
+  if (dir && existsSync(dir)) {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name, 'plan.md');
+      if (!e.isDirectory() || !existsSync(p)) continue;
+      const text = readFileSync(p, 'utf8');
+      if (!/^### TASK-\d+/m.test(text) || !/^\*\*Status:\*\*\s*active\b/mi.test(text)) continue;
+      const b = (text.match(/^\*\*Branch:\*\*\s*`?([^`\s]+)/mi) || [])[1];
+      if (b && branchNow && b !== branchNow) continue;
+      let task = '';
+      let step = '';
+      for (const line of text.split(/\r?\n/)) {
+        const t = line.match(/^### (TASK-\d+)/);
+        if (t) task = t[1];
+        if (/^\s*- \[ \]/.test(line)) { step = `${task}: ${line.trim().slice(6, 140)}`; break; }
+      }
+      active.push(`Active plan: specs/${e.name}/plan.md. Next: ${step || 'all steps ticked (final review or sof archive next)'}`);
+    }
+  }
+  if (active.length) out.push('', ...active);
+  if (active.length > 1) out.push('More than one active plan on this branch: ask the user which one to run before sending a Coder.');
+} catch {}
+
 const notebookPath = existing(depot.files.notebook);
 if (notebookPath) {
   const notebook = readFileSync(notebookPath, 'utf8');
@@ -124,8 +151,9 @@ if (rulesPath && !readFileSync(rulesPath, 'utf8').includes('sof:template')) {
     const system = systemStatus(depot);
     if (!system.exists || (system.empty && system.unsynced.length)) {
       out.push('', `${system.exists ? 'System docs are empty' : `No system docs (${depot.files.system})`} but the project has approved tasks. Offer once: "/update-docs seed" (Isabel builds PRD, business logic, TRD, app flow, design brief and schema from the specs, archived tasks and code).`);
-    } else if (system.unsynced.length) {
-      out.push('', `System docs behind: ${system.unsynced.length} approved task(s) not applied (${taskList(system.unsynced)}). Offer: /sof archive (a script applies their Doc deltas; Isabel only for conflicts).`);
+    } else if (system.unsynced.length || (system.plans || []).length) {
+      const what = [...(system.plans || []).map((f) => `plan ${f}`), ...(system.unsynced.length ? [taskList(system.unsynced)] : [])].join(', ');
+      out.push('', `System docs behind: approved but not applied: ${what}. Offer: /sof archive (a script applies their Doc deltas; Isabel only for conflicts).`);
     }
   } catch {
     // a broken system folder never fails the session
