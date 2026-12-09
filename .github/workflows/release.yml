@@ -35,10 +35,13 @@ jobs:
           SHA=$(git rev-parse --verify "origin/$REF^{commit}" 2>/dev/null || git rev-parse --verify "$REF^{commit}")
           echo "SHA=$SHA" >> "$GITHUB_ENV"
           # Notes: the CHANGELOG section for this version, without its heading.
-          git show "$SHA:CHANGELOG.md" | awk -v v="## $VERSION:" '
+          # Read from a file, not a pipe: awk stops early, and under pipefail a CHANGELOG larger than
+          # the pipe buffer (64 KB) made git show fail with SIGPIPE (exit 141).
+          git show "$SHA:CHANGELOG.md" > changelog.full.md
+          awk -v v="## $VERSION:" '
             index($0, v) == 1 { on = 1; next }
             on && /^## / { exit }
-            on { print }' > notes.md
+            on { print }' changelog.full.md > notes.md
           [ -s notes.md ] || { echo "No '## $VERSION:' section in CHANGELOG.md at $SHA"; exit 1; }
           # Zip: the repo at that commit, in a spirit-of-fire-sdd-<version>/ folder, without .github/.
           git archive --format=zip --prefix="spirit-of-fire-sdd-$VERSION/" -o "spirit-of-fire-sdd-$VERSION.zip" "$SHA" -- . ':(exclude).github'
