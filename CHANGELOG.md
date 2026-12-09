@@ -26,6 +26,9 @@ A side-by-side test on one feature (a UI redesign) compared full mode with a lig
 3. Optional: ask Cutter to bring your `RULES.md` "SDD flow" and "Independent review" sections and the `MEMORY.md` "Open work" note in line with the new templates.
 4. On your next full-mode feature, run `/usage-report` and compare: the aim is about 1.0M weighted tokens per task including its review (1.5M at most) and at most one Coder re-run per task.
 
+### Fixed (repository)
+- The **Publish release** workflow failed (exit 141, SIGPIPE) once `CHANGELOG.md` grew past 64 KB: `git show | awk` under `pipefail` broke when awk stopped reading early. The notes are now read from a file.
+
 ### Known limits
 - Measured on one feature only; the per-task target still has to be confirmed on the next real feature with `/usage-report`.
 - Pelican's per-task check runs no browser and no own mutation check, so UI and mutation problems surface in Douglas's final review rather than task by task.
