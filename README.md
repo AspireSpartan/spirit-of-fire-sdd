@@ -25,6 +25,8 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 
 > **New here?** Read [`QUICKSTART.md`](QUICKSTART.md): install, set up, and the four verbs, on one page.
 
+**New in v0.7.5** (see `CHANGELOG.md`): **one branch per unit of work, on your word.** Before Jerome plans a new full-mode feature or phase, Cutter asks: create `feature/<name>` (recommended; cut from `main`, or from the previous unit's branch if it is not merged yet), stay on the current branch, or use another one. Each unit then keeps its own branch and depot folder. Before every commit he checks the branch against the plan's `Branch:` line and asks if they differ; the session brief warns about active plans on other branches.
+
 **New in v0.7.4** (see `CHANGELOG.md`): **a leaner full mode.** A side-by-side test on one feature showed where full mode's tokens went: the format of the plan cost more than the agents did (2.7 times per task with the same coder), and review cost about 5 times per task. The crew stays; how it plans, codes and reviews changes:
 - **Jerome writes one plan file per feature** (`.agents/specs/<feature>/plan.md`), read top to bottom: **Global Constraints** copied from the depot (rules, gate, protected areas, the `D-n` and `Q-n` lines that apply), a **Review Focus**, tasks of about 400 words with exact files, interfaces and small checkbox steps, and **one** Doc deltas block for the whole feature. No more TASK files of 2,000+ words. A short `spec.md` only for big or unclear features. He plans once.
 - **The ODST and Alice read only their task and the Global Constraints**: no depot, no spec. No proof work before the first edit; failing test first, tick the steps, one Result line. After a break they resume at the first unticked step.

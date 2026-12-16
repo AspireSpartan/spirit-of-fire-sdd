@@ -75,6 +75,7 @@ try {
   const dir = specsDir(depot);
   const branchNow = depot.branch ? depot.branch.name || depot.branch : '';
   const active = [];
+  const elsewhere = [];
   if (dir && existsSync(dir)) {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name, 'plan.md');
@@ -82,7 +83,7 @@ try {
       const text = readFileSync(p, 'utf8');
       if (!/^### TASK-\d+/m.test(text) || !/^\*\*Status:\*\*\s*active\b/mi.test(text)) continue;
       const b = (text.match(/^\*\*Branch:\*\*\s*`?([^`\s]+)/mi) || [])[1];
-      if (b && branchNow && b !== branchNow) continue;
+      if (b && branchNow && b !== branchNow) { elsewhere.push(`specs/${e.name}/plan.md is on branch ${b}`); continue; }
       let task = '';
       let step = '';
       for (const line of text.split(/\r?\n/)) {
@@ -95,6 +96,7 @@ try {
   }
   if (active.length) out.push('', ...active);
   if (active.length > 1) out.push('More than one active plan on this branch: ask the user which one to run before sending a Coder.');
+  if (elsewhere.length) out.push('', `Active plan on another branch (you are on ${branchNow}): ${elsewhere.join('; ')}. Cpt. Cutter: say so in the status and offer to switch (CPT_CUTTER.md 2f); never commit its work here without asking.`);
 } catch {}
 
 const notebookPath = existing(depot.files.notebook);

@@ -27,7 +27,7 @@ You and the user, nobody else. This is the cheapest way to find the hard questio
 
 1. Pick the mode (CPT_CUTTER.md 1d) and say it in one line.
 2. **Light:** write the quick task (`sdd-marine/templates/light-batch.md`). Stop with "Proposed: <path>, <n> items. Say apply."
-3. **Full:** send `jerome` with the brief from section 4; put the explore **Settled** list under "Decisions already made", and `Mockups: yes` only if the user asked for them. He writes **one plan file** (`.agents/specs/<feature>/plan.md`: Global Constraints, Review Focus, tasks of about 400 words, one Doc deltas block) that passes `node .claude/hooks/sof.mjs validate <feature>`. Relay his questions as usual. Stop at **"Done planning."** with the task list, then "Say apply."
+3. **Full:** first ask the branch question (`CPT_CUTTER.md` 2f: create `feature/<name>`, stay, or another branch) and act on the answer; then send `jerome` with the brief from section 4 (with `Branch:`); put the explore **Settled** list under "Decisions already made", and `Mockups: yes` only if the user asked for them. He writes **one plan file** (`.agents/specs/<feature>/plan.md`: Global Constraints, Review Focus, tasks of about 400 words, one Doc deltas block) that passes `node .claude/hooks/sof.mjs validate <feature>`. Relay his questions as usual. Stop at **"Done planning."** with the task list, then "Say apply."
 4. In auto hand-off mode, go straight on to apply.
 
 ## `/sof apply [<feature> | TASK-N | all]`: build and review

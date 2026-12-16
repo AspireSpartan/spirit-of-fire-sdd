@@ -38,7 +38,7 @@ Stop and report them before writing tasks. Cutter sends the answers back to you;
 A new module, a schema or API change, or an unclear business rule: write `spec.md` first (`templates/spec.md`, about 800 words at most) with the approaches, your defaults and the open questions. Everything else: no spec. Coders never read the spec; what they need goes into the plan.
 
 ## 6. Write the plan
-- **Header:** Goal, Branch (current), `Status: active`, Spec, Visual target, Architecture.
+- **Header:** Goal, Branch (the brief's `Branch:` line, which the user chose; otherwise the current branch), `Status: active`, Spec, Visual target, Architecture.
 - **Global Constraints:** copy (do not link) what the tasks need from the depot: stack, the gate commands, conventions, the protected areas this feature touches, the test-data rule, "no commit, push or merge", and one quoted line per `D-n` and `Q-n` that touches the feature. Coders never open the depot.
 - **Review Focus:** 3 to 6 concrete edge cases (roles, empty data, error paths) for Pelican and Douglas.
 - **Tasks** (`### TASK-N: <title>`, numbered from `Highest TASK number + 1`):
