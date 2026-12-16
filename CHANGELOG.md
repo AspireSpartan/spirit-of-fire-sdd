@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.7.7: leaner agents, turn limits and a cheaper light mode, 2026-12-17
+
+Every agent run loads its whole agent file and whatever it reads at startup, and a stuck agent keeps spending until it gives up. This version cuts both, and brings the v0.7.4 idea (carry the rules in the work file, not the depot) to light mode.
+
+### New
+- **Turn limits (`maxTurns`) on every agent:** the ODST 40, Alice 60, Marines 60, Pelican 30, Douglas 80, Jerome 60, Isabel 30, Anders 40, Bridge Crew 15. Generous for normal work; a stuck agent stops and returns its work marked as partial instead of spending on. (Claude Code marks partial output from v2.1.246.)
+- **Resume once, then ask** (`CPT_CUTTER.md` 2a): when an agent stops at its limit, Cutter resumes it **once** with SendMessage ("continue from where you stopped"). If it stops again, he asks you: resume once more, split the work, or stop.
+
+### Changed: light mode
+- **The quick task carries the rules.** Cutter, who already has `RULES.md` loaded, copies a **Constraints** block into the quick task (gate, conventions, protected areas, test-data rule, browser facts, the `D-n` / `Q-n` lines that touch the items). The **Marines and Pelican no longer read `RULES.md` or `MEMORY.md`** at startup, only the quick task and the code it points at.
+- **Each item has a Kind:** `logic` and `bug` items get a failing-first test and a mutation check; `text` and `style` items are proven in the batch's browser pass. Pelican makes his own mutation check only when the batch has a logic or bug item.
+- **One browser pass per batch,** by the Marines at the end; Pelican runs one only when the Marines could not.
+- **Cutter keeps `MEMORY.md` for light mode:** he numbers the quick task and adds the batch's one memory line on approval; the Marines no longer touch it.
+- Template `sdd-marine/templates/light-batch.md` (Constraints block, Branch line, Kind per item), `sdd-marine`, the Marines and Pelican's light-mode sections, `RULES.md` template (mutation checks for logic and bug fixes).
+
+### Changed: agent files
+- **Douglas 1,011 → 671 words, the Marines 866 → 672:** repeated rules (skills, "RULES.md wins", independence) said once. Alice, the ODST and Jerome were already cut in v0.7.4. Pelican carries two review procedures and stays about the same. Isabel, Anders and the Bridge Crew run rarely and hold guard rules, so they only got turn limits.
+
+### Upgrading from v0.7.6
+Run the installer with `-Update` (Windows) or `./install.sh --update` (Mac/Linux): it replaces the agents, skills and `CPT_CUTTER.md` (old copies kept as `.bak-<date-time>`). Quick tasks written before this version have no Constraints block: the Marines then read `RULES.md` as before. `maxTurns` needs a recent Claude Code; older versions ignore the field.
+
 ## v0.7.6: where you left off, recorded automatically, 2026-12-17
 
 The notebook was written only when the user said "write the notebook", and each write replaced the whole file. Forget it once, or write it at the wrong moment, and the "what's next" was gone. Now the facts are recorded at the end of every session by a script, the notebook is written at natural breaks without asking, and an old notebook is never lost.
