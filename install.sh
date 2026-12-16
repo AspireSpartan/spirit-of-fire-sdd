@@ -663,7 +663,7 @@ if [ -n "$PROJECT_FULL" ]; then
   lines=""
   [ "$DEPOT" = global ] && lines="$lines .claude/settings.local.json"
   [ "$DEPOT" = project-ignored ] && lines="$lines .agents/"
-  [ "$DEPOT" = project ] && lines="$lines .agents/evidence/ .agents/system/export/"
+  [ "$DEPOT" = project ] && lines="$lines .agents/evidence/ .agents/system/export/ .agents/supply/NOTEBOOK_HISTORY.md"
   { [ "$INSTALL_BROWSER" = 1 ] && [ "$SCOPE" = project ]; } && lines="$lines .claude/tools/"
   missing=""
   for l in $lines; do { [ -f "$GITIGNORE" ] && grep -qxF "$l" "$GITIGNORE"; } || missing="$missing $l"; done

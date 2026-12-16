@@ -4,7 +4,7 @@
 // without the user having to say "read the notebook".
 // Never fails the session: any error just prints a shorter brief.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { resolveDepot, ensureBranchFolder, mapLines } from './depot.mjs';
 import { systemStatus, taskList, specsDir } from './system-docs.mjs';
 
@@ -107,6 +107,22 @@ if (notebookPath) {
 } else {
   out.push('', `No NOTEBOOK.md found at ${depot.files.notebook}.`);
 }
+
+// v0.7.6: the newest automatic snapshot (written when the last session ended), so "where did I leave
+// off" is answered even when nobody wrote the notebook.
+try {
+  const historyPath = join(dirname(depot.files.notebook), 'NOTEBOOK_HISTORY.md');
+  if (existsSync(historyPath)) {
+    const last = readFileSync(historyPath, 'utf8')
+      .split(/^(?=## )/m)
+      .find((e) => e.startsWith('## ') && !/· previous notebook/.test(e.split('\n')[0]));
+    if (last) {
+      const [head, ...rest] = last.trim().split(/\r?\n/);
+      const facts = rest.filter((l) => l.startsWith('- ') && !l.startsWith('- Session end:'));
+      out.push('', `Last session ended ${head.replace(/^## /, '').replace(' · ', ' on branch ')}:`, ...facts);
+    }
+  }
+} catch {}
 
 const rulesPath = existing(depot.files.rules);
 // The template's RULES.md carries a marker line; the setup mission removes it.
