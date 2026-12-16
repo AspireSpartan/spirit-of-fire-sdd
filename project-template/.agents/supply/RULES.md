@@ -46,7 +46,7 @@ Change these only when a task file explicitly says so:
 ## Testing standard
 - **Behavior, not appearance.** Every save path a task touches is exercised end to end and the effect is checked **where it lands**: another role's page, the database row, a login attempt, the PDF, the email. A label or icon test is not proof that a feature works.
 - **Reproduce first** for bugs: write the failing test before the fix and record that it failed.
-- **Mutation check:** for each fix, undo it, show a test fails, restore it (verify with `diff`), and record the result in the task file. If undoing a fix does not fail any test, the test is not guarding it; add one.
+- **Mutation check:** for each logic or bug fix, undo it, show a test fails, restore it (verify with `diff`), and record the result in the task file. If undoing a fix does not fail any test, the test is not guarding it; add one. Pure text and style changes are proven in the browser pass instead.
 - **Isolated data.** Tests and throwaway probes run on a test database or an isolated test environment: <how>. Never probe or test destructively on development, staging, UAT or production data.
 - **Cleanup.** <If tests upload files or create records, say how they are cleaned up, and where the reviewer sees proof.>
 - A failure that passes on rerun is reported as a **suspected flake** (with both results), never silently ignored.

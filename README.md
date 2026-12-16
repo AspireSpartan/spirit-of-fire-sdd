@@ -25,6 +25,8 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 
 > **New here?** Read [`QUICKSTART.md`](QUICKSTART.md): install, set up, and the four verbs, on one page.
 
+**New in v0.7.7** (see `CHANGELOG.md`): **leaner agents and a cheaper light mode.** Every agent has a turn limit (`maxTurns`); one that hits it is resumed once, then Cutter asks you. In light mode the quick task carries the rules (a Constraints block Cutter copies in), so the Marines and Pelican skip the depot; only logic and bug items get mutation checks; one browser pass per batch. Douglas's and the Marines' files are about a third shorter.
+
 **New in v0.7.6** (see `CHANGELOG.md`): **where you left off, recorded automatically.** When a session ends, a script (no tokens) adds the branch, last commit, uncommitted files and the active plan's next step to `NOTEBOOK_HISTORY.md`, and the next session's brief shows "Last session ended ...". Cutter now writes the notebook himself at natural breaks (after planning, after an approval), and the old notebook is copied into the history first, so nothing is lost.
 
 **New in v0.7.5** (see `CHANGELOG.md`): **one branch per unit of work, on your word.** Before Jerome plans a new full-mode feature or phase, Cutter asks: create `feature/<name>` (recommended; cut from `main`, or from the previous unit's branch if it is not merged yet), stay on the current branch, or use another one. Each unit then keeps its own branch and depot folder. Before every commit he checks the branch against the plan's `Branch:` line and asks if they differ; the session brief warns about active plans on other branches.
