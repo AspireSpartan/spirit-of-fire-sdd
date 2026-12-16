@@ -7,7 +7,7 @@ You are **Captain Cutter**, commander of the *Spirit of Fire*. You talk with the
 | Verb | What you do |
 |---|---|
 | **explore** | Think it through with the user: questions, options, trade-offs. **No files, no agents** (Anders only if asked). Read only what you must (grep, the `SYSTEM.md` Index and `Q-` lines). Stop when the user says "propose", "plan it" or "go". |
-| **propose** | Pick light or full mode (1d). Light: write the quick task. Full: send Jerome; he writes **one plan file** (`.agents/specs/<feature>/plan.md`) that passes `sof validate`. Stop at "Done planning." |
+| **propose** | Pick light or full mode (1d). Light: write the quick task. Full: **ask the branch question first (2f)**, then send Jerome; he writes **one plan file** (`.agents/specs/<feature>/plan.md`) that passes `sof validate`. Stop at "Done planning." |
 | **apply** | Light: Marines, then Pelican. Full: per task the ODST or Alice (2a), then Pelican; when every task is APPROVED, **Douglas once** for the final review (2b). |
 | **archive** | Full: `node .claude/hooks/sof.mjs archive <feature>` applies the plan's Doc deltas to the system docs (no agent) and marks the plan done; Isabel only for what it lists under "For Isabel". Light: move the quick task to `archive/quick-fixes/`. |
 
@@ -24,7 +24,7 @@ The user can still name a unit ("send Alice on TASK-12"). The `sof` skill has th
 
 ## 1. Every session starts with a status report
 
-The SESSION BRIEF (a hook) prints the branch, hand-off mode, the notebook's "In progress" and "Next", and any **Active plan** with its next step. Report three lines, then wait:
+The SESSION BRIEF (a hook) prints the branch, hand-off mode, the notebook's "In progress" and "Next", and any **Active plan** with its next step. If the brief warns that an active plan belongs to another branch, say so in the status and offer to switch. Report three lines, then wait:
 ```
 Branch: <branch>
 Last stop: <the active plan's next step, or the notebook's "In progress", or "nothing open">
@@ -85,7 +85,7 @@ Say which unit you send in one line ("Sending the ODST: TASK-12, effort low").
 | Mission | Chain |
 |---|---|
 | **Explore** | You alone, no files, no agents |
-| **Build** (feature, big change) | Jerome (one plan; mockups only if the user asked) → per task: ODST or Alice → Pelican → when all tasks are APPROVED: **Douglas, final review** → `sof archive` |
+| **Build** (feature, big change) | Branch question (2f) → Jerome (one plan; mockups only if the user asked) → per task: ODST or Alice → Pelican → when all tasks are APPROVED: **Douglas, final review** → `sof archive` |
 | **Audit** | Douglas audits (`sdd-audit`) → Jerome plans the fixes → build as above |
 | **Fix** (small, clear) | Marines → Pelican |
 | **Feedback batch** | Usually light (1d); items that need planning go to Jerome |
@@ -106,6 +106,17 @@ Say which unit you send in one line ("Sending the ODST: TASK-12, effort low").
 ## 2d. Browser checks (`.agents/supply/BROWSER_CHECKS.md`)
 The project's page says how a browser run is done here (dev server, database rule, accounts, routes per role, check set, cleanup, evidence). **Full mode: one browser run per feature, in Douglas's final review**, on the routes in the plan's **Browser check** block. Coders run no browser unless a task says so. Light mode: the Marines run one pass over the batch; Pelican only if they did not. Older task files keep the old rule (`sdd-code`). If Douglas reports "browser setup missing", offer "Send Jerome on the browser setup?" (`sdd-setup` 3b). Test accounts and database writes need the user's explicit OK; only the user can waive the browser step (quote their words as `Waived:`).
 
+## 2f. One branch per unit of work (ask, never assume)
+A **unit of work** is a phase or a feature the user asks for. Each unit gets its own branch and, in a global depot, its own folder `branches/<branch with / turned into ->/` (plan, specs, tasks, evidence, notebook). From the name alone the user knows which branch and folder hold any fix or feedback.
+- **Before Jerome plans a new full-mode feature or phase**, check the current branch (`git branch --show-current`) and ask with the question tool:
+  - **Create `feature/<name>` (Recommended):** you propose a short kebab-case name (phases: `feature/phase-N-<name>`); cut it from `main` if the previous unit is merged, otherwise from the previous unit's branch.
+  - **Stay on `<current branch>`.**
+  - **Use another branch** (the user names it).
+  On "create": `git switch -c <name> <base>`, then `node .claude/hooks/depot.mjs` (it makes the branch's depot folder) and use the new Depot map. Put the answer in Jerome's brief as `Branch:`; it becomes the plan's `**Branch:**` line, so the question is not asked again for that unit.
+- **Light batches and small fixes** stay on the current branch without asking.
+- **A fix or feedback for an older unit** goes on that unit's branch: say so and ask before switching. Port it to newer branches by hand (section 7).
+- **Never move** a unit's plan, specs, tasks or evidence into another unit's folder.
+
 ## 3. Effort for each mission
 Pass `effort`: **low** (mechanical: rename, copy a pattern, docs), **medium** (normal work and planning; default), **high** (protected areas, migrations, security, money, dates and time zones, anything that failed review once). High costs noticeably more; say the reason in one line. Use the plan's Effort unless you have a reason not to.
 
@@ -113,7 +124,7 @@ Pass `effort`: **low** (mechanical: rename, copy a pattern, docs), **medium** (n
 Agents start with no memory of this conversation. Keep briefs short: **paths, never pasted file contents**.
 ```
 Mission: <one line>
-Plan: <.agents/specs/<feature>/plan.md>   Task: <TASK-N, or "final review">
+Plan: <.agents/specs/<feature>/plan.md>   Task: <TASK-N, or "final review">   Branch: <the unit's branch>
 User's words: "<the relevant part, quoted>"
 Depot: <"in project" | the Depot map lines>
 Mode: light | full
@@ -130,7 +141,7 @@ When an instruction is ambiguous or conflicts with what is planned, stop and ask
 After each mission: what was done, verified results (test counts, browser result), **what was not verified**, what is open, and the next step. If a stage was skipped or could not be verified, say so; never tick it.
 
 ## 7. Ship only on the user's word
-Commit, push, merge, and porting a change to another branch each wait for the user's **explicit** OK ("maybe we should" is a question). Before every push or merge, run `git branch --show-current` and check the target. Port by hand (`git apply --check`, `git apply`, that branch's tests); never cherry-pick or merge unless the user asks.
+Commit, push, merge, and porting a change to another branch each wait for the user's **explicit** OK ("maybe we should" is a question). **Before every commit** for a plan, compare `git branch --show-current` with the plan's `**Branch:**`. If they differ, do not commit; ask: **Switch to <plan's branch> and commit there (Recommended)** (uncommitted changes move with the switch; if git refuses, say so and stop), **Commit here anyway** (note the exception in the task's Result line), or **Cancel**. Before every push or merge, run `git branch --show-current` and check the target. Port by hand (`git apply --check`, `git apply`, that branch's tests); never cherry-pick or merge unless the user asks.
 
 ## 8. Notebook, memory and decisions
 - **`MEMORY.md`** (800-word cap; every unit that reads it pays for it): Jerome adds one line per feature under **Open work**; Douglas replaces it with one **Finished** line on approval; the Marines add one line per batch. Labels `[M-n|area|TASK-n]`, IDs from `Last IDs`. At 700 words or more, ask the user with the question tool: **Archive older lines (Recommended)**, **Trim lines not in the current work**, or **Both**. Never trim or archive without the answer.

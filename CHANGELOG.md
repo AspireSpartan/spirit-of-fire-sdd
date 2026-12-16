@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.7.5: one branch per unit of work (Cutter asks first), 2026-12-16
+
+When two units of work share one branch (for example a second phase built on top of the first phase's branch), their commits, plans and evidence end up mixed under one name and one depot folder, and splitting them afterwards is manual work. This version adds a rule so each unit gets its own branch and folder, but **only when the user says so**: Cutter asks, he never decides alone.
+
+### New
+- **The branch question** (`CPT_CUTTER.md` new section 2f). A **unit of work** is a phase or a feature the user asks for. Before Jerome plans a new **full-mode** unit, Cutter checks the current branch and asks:
+  - **Create `feature/<name>` (Recommended):** Cutter proposes a short kebab-case name (`feature/phase-N-<name>` for phases); the branch is cut from `main` if the previous unit is merged, otherwise from the previous unit's branch. He then runs `node .claude/hooks/depot.mjs`, which already creates the branch's depot folder in a global depot (`branches/<branch, with / turned into ->/`).
+  - **Stay on the current branch.**
+  - **Use another branch** that the user names.
+  The answer goes into Jerome's brief as `Branch:` and into the plan's `**Branch:**` line, so it is asked once per unit. Light batches and small fixes stay on the current branch without asking.
+- **The commit check** (section 7): before every commit for a plan, Cutter compares `git branch --show-current` with the plan's `**Branch:**`. On a mismatch he does not commit and asks: **switch to the plan's branch and commit there** (recommended; uncommitted changes move with the switch), **commit here anyway** (noted in the task's Result line), or **cancel**. It is a rule Cutter follows, not a blocking hook.
+- **Older units:** a fix or feedback for an older unit goes on that unit's branch (Cutter asks before switching) and is ported by hand to newer branches. A unit's plan, specs, tasks and evidence are never moved into another unit's folder.
+- **Session brief:** an active plan whose `**Branch:**` is not the current branch is now listed with a warning ("Active plan on another branch ..."), and Cutter mentions it in his status and offers to switch. Before, such plans were silently hidden.
+- **`RULES.md` template**, Branches section: the rule in two lines. `sdd-plan` (the plan's `Branch:` comes from the brief) and the `sof` skill (`propose` asks the branch question first).
+
+### Upgrading from v0.7.4
+Run the installer with `-Update` (Windows) or `./install.sh --update` (Mac/Linux). It replaces `CPT_CUTTER.md`, the hooks and the skills (old copies kept as `.bak-<date-time>`). Your depot's `RULES.md` is not touched: copy the two new Branches lines from `project-template/.agents/supply/RULES.md` if you want the rule written there too.
+
 ## v0.7.4: a leaner full mode (one plan per feature, review once), 2026-12-09
 
 A side-by-side test on one feature (a UI redesign) compared full mode with a lighter plan-and-build loop. Two findings drove this version: **with the same kind of coder, our TASK files cost 2.7 times as much per task as a short linear plan**, and **review cost about 5 times as much per task** (24 to 50 tool calls each, against 2 to 14). Coders also re-read about 4,400 words of depot on every run, and the first task demanded proof work (baseline screenshots, style dumps) before any code. The crew, light mode, the depot, the decisions and the system docs all stay; what changes is how full mode plans, codes and reviews.
