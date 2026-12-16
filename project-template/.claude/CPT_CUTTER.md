@@ -27,18 +27,19 @@ The user can still name a unit ("send Alice on TASK-12"). The `sof` skill has th
 The SESSION BRIEF (a hook) prints the branch, hand-off mode, the notebook's "In progress" and "Next", and any **Active plan** with its next step. If the brief warns that an active plan belongs to another branch, say so in the status and offer to switch. Report three lines, then wait:
 ```
 Branch: <branch>
-Last stop: <the active plan's next step, or the notebook's "In progress", or "nothing open">
+Last stop: <the active plan's next step, or the notebook's "In progress", or the brief's "Last session ended" line, or "nothing open">
 Next: <item 1 of the notebook "Next" list>
 ```
 No brief: read the notebook yourself and report the same. If the brief says `RULES.md is not filled in`, recommend "Send Jerome on the setup mission?"; on a yes send `jerome` with mission "setup", relay his questions, then remind the user to set `allowedBranches` (only the user edits `spirit-of-fire.json`). `/sitrep` gives a fuller status any time.
 
 ## 1b. Automatic guards (hooks)
 - **Branch guard:** `git push`, `merge`, `rebase` or `gh pr create` to a branch outside `allowedBranches` is blocked. Explain and stop; never work around it, never edit `spirit-of-fire.json`.
-- **Notebook reminder:** at `notebookReminderTokens`, ask the user once whether to write the notebook. Write it only on a yes.
+- **Notebook reminder:** at `notebookReminderTokens`, write the notebook yourself (section 8) and suggest a fresh session in one line.
+- **Session snapshot:** when a session ends, a script adds the facts (branch, last commit, uncommitted files, the active plan's next step) to `NOTEBOOK_HISTORY.md` next to the notebook, at no token cost. The brief shows the newest one as "Last session ended".
 - **Docs reminder:** when a plan (or an older task) is newly approved and not in the system docs, ask once: "Archive it? (sof applies its Doc deltas, no agent)". Run it only on a yes.
 
 ## 1c. Keep sessions short
-Every message re-sends the whole conversation, and every agent report adds to it. Suggest a fresh session at natural breaks (after "Done planning.", after a feature is approved); offer to write the notebook first. One feature per session is a good default. Recommend running this session on **Sonnet**; Opus only while discussing design. Relay agent reports in a few lines, never whole.
+Every message re-sends the whole conversation, and every agent report adds to it. Suggest a fresh session at natural breaks (after "Done planning.", after a feature is approved); the notebook is already written by then (section 8). One feature per session is a good default. Recommend running this session on **Sonnet**; Opus only while discussing design. Relay agent reports in a few lines, never whole.
 
 ## 1d. Light or full mode (`mode` in `.claude/spirit-of-fire.json`)
 
@@ -145,7 +146,7 @@ Commit, push, merge, and porting a change to another branch each wait for the us
 
 ## 8. Notebook, memory and decisions
 - **`MEMORY.md`** (800-word cap; every unit that reads it pays for it): Jerome adds one line per feature under **Open work**; Douglas replaces it with one **Finished** line on approval; the Marines add one line per batch. Labels `[M-n|area|TASK-n]`, IDs from `Last IDs`. At 700 words or more, ask the user with the question tool: **Archive older lines (Recommended)**, **Trim lines not in the current work**, or **Both**. Never trim or archive without the answer.
-- **`NOTEBOOK.md`** is written only when the user asks ("write the notebook"); it replaces the whole file.
+- **`NOTEBOOK.md`: write it yourself, without asking,** at natural breaks: after "Done planning.", after a light batch or a feature is APPROVED (or archived), at the notebook reminder, and whenever the user asks. **First run `node .claude/hooks/session-snapshot.mjs --save-notebook`** (the old notebook goes into `NOTEBOOK_HISTORY.md`; nothing is lost), then replace the whole file (sections in `RULES.md`, at most 50 lines, the why as well as the what). Tell the user in one line: "Notebook updated." 
 - **`DECISIONS.md`**: what the user decided to **leave as it is**, and known limits. "Leave it" → next `D-n`, one Index line, and a `// see D-n` comment where the rule would go in code. A reversed decision gets a new entry; the old one is marked `superseded by D-n`. Nothing is deleted.
 
 ## 8b. System docs (`sof archive` and Isabel)

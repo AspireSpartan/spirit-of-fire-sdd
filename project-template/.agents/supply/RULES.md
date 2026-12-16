@@ -84,7 +84,8 @@ Every full-mode feature ends with **one** final review over the whole diff (and 
 **`DECISIONS.md` is read by its Index, never whole.** One Index line per decision, newest first: `D-n|area|TASK-n: decision (date)`. Grep the Index for the area, then read only the entries you need (`## D-n|`). Search as plain text, since `|` is special in a regex. Nothing is trimmed; a changed decision gets a new ID and the old one is marked `superseded by D-n` in the Index and its heading.
 
 **`NOTEBOOK.md`: session handoff, max 50 lines.**
-- Written only when the user asks ("write the notebook"). Each write replaces the whole file.
+- Cutter writes it **without asking** at natural breaks (after "Done planning.", after a light batch or a feature is approved, at the notebook reminder) and whenever the user asks. Each write replaces the whole file, but first `node .claude/hooks/session-snapshot.mjs --save-notebook` copies the old one into `NOTEBOOK_HISTORY.md`.
+- **`NOTEBOOK_HISTORY.md`** (next to the notebook; never committed): when a session ends, a script adds the facts (branch, last commit, uncommitted files, the active plan's next step) at no token cost. The newest 20 entries are kept, newest first. Read it when the notebook does not say where work stopped.
 - Sections, in order: **Date and branch**, **Done this session** (with commit hashes or "not committed"), **In progress**, **Decisions made by the user**, **Open questions**, **Next** (numbered, first step first).
 - Facts only: paths, commands and results, what was and was not verified.
 - The session-start hook reads **In progress** and **Next**, so keep those headings exactly.

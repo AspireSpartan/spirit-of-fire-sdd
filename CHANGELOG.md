@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.7.6: where you left off, recorded automatically, 2026-12-17
+
+The notebook was written only when the user said "write the notebook", and each write replaced the whole file. Forget it once, or write it at the wrong moment, and the "what's next" was gone. Now the facts are recorded at the end of every session by a script, the notebook is written at natural breaks without asking, and an old notebook is never lost.
+
+### New
+- **Session snapshot (`.claude/hooks/session-snapshot.mjs`, a `SessionEnd` hook, no tokens).** When a session ends it adds the facts to the top of **`NOTEBOOK_HISTORY.md`**, next to the notebook: date and branch, last commit, uncommitted files, each active plan on the branch with its next unticked step, and open task files. It keeps the newest 20 entries and skips a session that changed nothing. Claude Code gives SessionEnd hooks about 1.5 seconds and lets them only run a command, so the script records facts, never a summary; it runs in about 0.2 seconds and never fails a session.
+- **The session brief shows where you stopped:** "Last session ended <date> on branch <branch>:" with those facts, even if nobody wrote the notebook. Cutter uses it for "Last stop" in his status.
+- **Cutter writes the notebook himself, without asking,** at natural breaks: after "Done planning.", after a light batch or a feature is approved (or archived), at the notebook reminder, and whenever you ask. He tells you in one line ("Notebook updated."). The notebook keeps the why; the snapshot keeps the facts.
+- **No notebook is lost:** before every rewrite, `node .claude/hooks/session-snapshot.mjs --save-notebook` copies the current notebook into the history as "previous notebook".
+- **Where the history lives:** a global depot keeps it in the branch's folder (outside the repository). A depot inside the project keeps it at `.agents/supply/NOTEBOOK_HISTORY.md`, which the installer adds to `.gitignore`, so it never shows up as a change in git.
+
+### Changed
+- `CPT_CUTTER.md` (sections 1, 1b, 1c, 8), the `RULES.md` template (Notebook) and the notebook reminder: the notebook is written by Cutter at natural breaks instead of only on request.
+- `settings.json` template: the new `SessionEnd` hook. `.gitignore` template and both installers: the history file in a project depot.
+
+### Upgrading from v0.7.5
+Run the installer with `-Update` (Windows) or `./install.sh --update` (Mac/Linux): it installs the new hook and `settings.json` (old copies kept as `.bak-<date-time>`) and adds the `.gitignore` line for a project depot. The first snapshot appears when you end your next session. Your existing notebook stays as it is.
+
 ## v0.7.5: one branch per unit of work (Cutter asks first), 2026-12-16
 
 When two units of work share one branch (for example a second phase built on top of the first phase's branch), their commits, plans and evidence end up mixed under one name and one depot folder, and splitting them afterwards is manual work. This version adds a rule so each unit gets its own branch and folder, but **only when the user says so**: Cutter asks, he never decides alone.

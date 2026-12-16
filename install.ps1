@@ -785,7 +785,7 @@ if ($projectFull) {
   $ignoreLines = @()
   if ($Depot -eq 'Global') { $ignoreLines += '.claude/settings.local.json' }
   if ($Depot -eq 'ProjectIgnored') { $ignoreLines += '.agents/' }
-  if ($Depot -eq 'Project') { $ignoreLines += '.agents/evidence/'; $ignoreLines += '.agents/system/export/' }
+  if ($Depot -eq 'Project') { $ignoreLines += '.agents/evidence/'; $ignoreLines += '.agents/system/export/'; $ignoreLines += '.agents/supply/NOTEBOOK_HISTORY.md' }
   if ($installBrowser -and $Scope -eq 'Project') { $ignoreLines += '.claude/tools/' }
   $currentIgnore = if (Test-Path $gitignore) { [System.IO.File]::ReadAllLines($gitignore) } else { @() }
   $missing = @($ignoreLines | Where-Object { $currentIgnore -notcontains $_ })

@@ -52,8 +52,8 @@ try {
     `NOTEBOOK REMINDER: the conversation context is about ${context.toLocaleString('en-US')} tokens ` +
       `(reminder set at ${limit.toLocaleString('en-US')}). ` +
       'Every new message re-sends this whole context, so long sessions are the most expensive part of the workflow. ' +
-      'Cpt. Cutter: after answering, ask the user once: "This session is getting long and costly. Want me to write the notebook so you can start a fresh session?" ' +
-      'Write it only if they say yes.'
+      'Cpt. Cutter: after answering, write the notebook yourself (first `node .claude/hooks/session-snapshot.mjs --save-notebook`, then rewrite NOTEBOOK.md), ' +
+      'then tell the user in one line: "This session is getting long and costly; the notebook is updated, so a fresh session can pick up from here."'
   );
 } catch {
   // never block the user's prompt
