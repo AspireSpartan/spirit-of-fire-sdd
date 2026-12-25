@@ -11,6 +11,8 @@ You give the order; **Captain Cutter** (the main Claude conversation) decides wh
 - **apply**: build and review (light: Marines then Pelican; full: per task the ODST or Alice, then Pelican; Douglas once for the whole feature).
 - **archive**: `node .claude/hooks/sof.mjs archive` files approved tasks and writes their Doc deltas into the system docs; Isabel only for conflicts.
 
+**`/sof-auto`** builds already planned work to the end: one round of approvals, then no stops between tasks; it never pushes. `/sof-auto status` lists what is left.
+
 ## Modes
 - **Light** (Marines, Pelican): UAT feedback, bug lists, polish on screens that already work.
 - **Full** (the whole crew): new features, schema or API changes, protected areas, audits.

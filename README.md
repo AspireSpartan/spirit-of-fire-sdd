@@ -25,6 +25,8 @@ A reusable **spec-driven development (SDD)** setup for Claude Code, for any full
 
 > **New here?** Read [`QUICKSTART.md`](QUICKSTART.md): install, set up, and the four verbs, on one page.
 
+**New in v0.7.8** (see `CHANGELOG.md`): **`/sof-auto`, the autonomous build.** Type `/sof-auto` and Cutter builds every task of your already planned branches to the end: one round of approvals at the start (local commit, merge target, local test data, browser check), then the Coders, Pelican, Douglas's final review and every fix, `sof archive`, a local commit and merge, with no "go" between tasks. It never pushes, never edits `spirit-of-fire.json`, never touches live data, and a fresh session resumes from the notebook. `/sof-auto status` lists what is left without starting an agent.
+
 **New in v0.7.7** (see `CHANGELOG.md`): **leaner agents and a cheaper light mode.** Every agent has a turn limit (`maxTurns`); one that hits it is resumed once, then Cutter asks you. In light mode the quick task carries the rules (a Constraints block Cutter copies in), so the Marines and Pelican skip the depot; only logic and bug items get mutation checks; one browser pass per batch. Douglas's and the Marines' files are about a third shorter.
 
 **New in v0.7.6** (see `CHANGELOG.md`): **where you left off, recorded automatically.** When a session ends, a script (no tokens) adds the branch, last commit, uncommitted files and the active plan's next step to `NOTEBOOK_HISTORY.md`, and the next session's brief shows "Last session ended ...". Cutter now writes the notebook himself at natural breaks (after planning, after an approval), and the old notebook is copied into the history first, so nothing is lost.
@@ -295,9 +297,11 @@ You talk to Cutter as usual. He decides who takes the job and tells you in one l
 | You say | What happens |
 |---|---|
 | `/sof explore <idea>` / "let's think this through" | **Cutter alone**: questions, options and risks with you; no files, no agents. Ends each turn with Settled / Open / Next. Say "propose" when ready. |
-| `/sof propose` / "plan it" | Light: Cutter writes the quick task. Full: **Jerome** writes the spec and tasks (with Doc deltas), checked by `sof validate`. |
+| `/sof propose` / "plan it" | Light: Cutter writes the quick task. Full: Cutter asks the branch question, then **Jerome** writes one plan file (with Doc deltas), checked by `sof validate`. |
 | `/sof apply` / "build it" | Marines then Pelican (light), or per task the ODST or Alice then Pelican, and Douglas once at the end (full). |
-| `/sof archive` / "archive it" | The `sof` script files the approved tasks and writes their Doc deltas into the system docs. **Isabel** only for conflicts. |
+| `/sof archive` / "archive it" | The `sof` script writes an approved plan's Doc deltas into the system docs and marks it done. **Isabel** only for conflicts. |
+| `/sof-auto [<feature> ... \| all]` | **Autonomous build** of work that is already planned: one round of approvals (local commit, merge target, local test data, browser check), then every task, Pelican, Douglas's final review, fixes, `sof archive`, local commit and merge, with no stops between tasks. Never pushes; a fresh session resumes from the notebook. Only when you type it. |
+| `/sof-auto status` | Lists every unfinished plan on every branch with its tasks left and next step (a script; no agent). |
 | "Set up this project" / "first mission" | **Jerome** inspects the code and fills in `RULES.md`, `MEMORY.md` and the `CLAUDE.md` header for you to review (`sdd-setup`). Also works for moving an older project's `CLAUDE.md` / `.agents` into this layout. |
 | "The save button on the profile page is misaligned" | **Marines**: Cutter writes a one-page quick task, the Marines fix and test it, **Pelican** checks it, Cutter archives it. |
 | "Here's the UAT feedback" / "I found these bugs" | On `auto`, usually **light mode**: one quick task for the whole batch → **Marines** → **Pelican**. Items that need planning go to Jerome. |
