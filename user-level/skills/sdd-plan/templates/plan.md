@@ -23,7 +23,7 @@ Copied (not linked) from the depot, so the Coders never open it. Only what this 
 - <e.g. a member without the role still gets 403 on the new endpoint>
 
 ## Tasks
-Each task: about 400 words at most, small steps of 2 to 5 minutes, exact paths. **Effort** picks the Coder: low or medium, the ODST; high, Alice. A Coder reads only its own task and the Global Constraints.
+Each task: about 400 words at most, small steps of 2 to 5 minutes, exact paths. **Effort** picks the Coder: low or medium, the ODST; high, Alice. A Coder reads only its own task and the Global Constraints. A task that must wait (a decision, another branch) gets `HOLD` in its heading (`### TASK-N: <title> HOLD`); nobody builds it, and `/sof-auto` skips it.
 
 ### TASK-<N>: <short title>
 **Effort:** low | medium | high
@@ -46,6 +46,9 @@ Each task: about 400 words at most, small steps of 2 to 5 minutes, exact paths. 
 ## Browser check
 UI features only: the routes and roles Douglas runs once in the final review, per `BROWSER_CHECKS.md` (and against the visual target, if any). "none" for a feature without UI.
 - Routes: <...>  | Roles: <...>  | Overlays: <...>
+
+## Release
+Optional: manual steps the user must do before or at release (SQL to run, settings, secrets, a feature flag), one per line. `/sof-auto` lists them in its final report. Write "none" or leave the section out.
 
 ## Final review
 (Douglas, once, after every task is ticked and APPROVED by Pelican: the whole diff, the gate, the browser check above, his own mutation checks, the Review Focus. Verdict: APPROVED or CHANGES REQUESTED, with findings. Long evidence in `.agents/tasks/evidence/<feature>.md`.)

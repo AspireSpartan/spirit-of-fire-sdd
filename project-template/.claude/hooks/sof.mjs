@@ -1,5 +1,6 @@
 // Spirit of Fire: `sof`, the mechanical steps, with no agent and no tokens.
 //
+//   node .claude/hooks/sof.mjs status                    every unfinished plan on every branch: tasks left, next step
 //   node .claude/hooks/sof.mjs validate [<feature> | plan.md | TASK-N ...]
 //        check plan files and task files (default: every active plan and every open task file)
 //   node .claude/hooks/sof.mjs archive  [<feature> | plan.md | TASK-N ...]
@@ -264,6 +265,13 @@ export function validatePlan(plan) {
   const seen = new Set();
   for (const t of plan.tasks) {
     const where = `TASK-${t.num}`;
+    if (/\bHOLD\b/.test(t.heading)) {
+      // A task on hold may still be a sketch: its problems are warnings until the HOLD is lifted.
+      if (seen.has(t.num)) errors.push(`${where}: the number is used twice`);
+      seen.add(t.num);
+      warnings.push(`${where}: on HOLD (not built; check it again when the HOLD is lifted)`);
+      continue;
+    }
     if (seen.has(t.num)) errors.push(`${where}: the number is used twice`);
     seen.add(t.num);
     const effort = t.effort.split(/[\s|,]/)[0].toLowerCase();
@@ -692,8 +700,54 @@ async function cmdArchive(P, args, opts) {
   return errors ? 1 : forIsabel.length ? 2 : 0;
 }
 
+// sof status: every unfinished plan, on every branch of the depot, with its tasks left and next step.
+// Reads files only; starts no agent. Used by /sof-auto status.
+function cmdStatus(P) {
+  const plans = [];
+  if (P.depot.mode === 'global') {
+    const branches = join(P.depot.branchDir, '..');
+    for (const b of existsSync(branches) ? readdirSync(branches, { withFileTypes: true }) : []) {
+      if (!b.isDirectory()) continue;
+      const specs = join(branches, b.name, 'specs');
+      for (const f of existsSync(specs) ? readdirSync(specs, { withFileTypes: true }) : []) {
+        const p = join(specs, f.name, 'plan.md');
+        if (f.isDirectory() && existsSync(p) && isPlanText(readText(p))) plans.push({ path: p, folder: b.name });
+      }
+    }
+  } else {
+    for (const p of planFiles(P)) plans.push({ path: p, folder: '' });
+  }
+  const current = P.depot.branch ? P.depot.branch.name : '';
+  const rows = [];
+  for (const { path, folder } of plans.sort((a, b) => a.path.localeCompare(b.path))) {
+    const plan = readPlan(path);
+    if (plan.status === 'done') continue;
+    const hold = plan.tasks.filter((t) => /\bHOLD\b/.test(t.heading) || /\bHOLD\b/i.test(t.effort));
+    const left = plan.tasks.filter((t) => t.open > 0 || t.verdict !== 'APPROVED');
+    let next = '';
+    for (const t of plan.tasks) {
+      if (hold.includes(t)) continue;
+      const m = t.text.match(/^\s*- \[ \]\s*(.*)$/m);
+      if (m) { next = `TASK-${t.num}: ${m[1].slice(0, 100)}`; break; }
+      if (t.verdict !== 'APPROVED') { next = `TASK-${t.num}: Pelican review`; break; }
+    }
+    if (!next) next = plan.verdict === 'APPROVED' ? 'sof archive (final review APPROVED)' : 'Douglas final review';
+    const branch = plan.branch || folder || '?';
+    rows.push(`${branch === current ? '* ' : '  '}${branch} | ${plan.feature} | ${left.length} of ${plan.tasks.length} task(s) left${hold.length ? `, ${hold.length} on HOLD` : ''} | next: ${next}`);
+  }
+  if (!rows.length) {
+    console.log('sof status: no unfinished plans in this depot.');
+    return 0;
+  }
+  console.log(`Unfinished plans (* = current branch ${current || '?'}):`);
+  for (const r of rows) console.log(r);
+  return 0;
+}
+
 function help() {
   console.log(`sof: the mechanical steps of Spirit of Fire (no agent, no tokens)
+  node .claude/hooks/sof.mjs status
+        every unfinished plan on every branch: tasks left and the next step (no agent; used by /sof-auto status)
   node .claude/hooks/sof.mjs validate [<feature> | plan.md | TASK-N ...]
         check plans and task files (default: every active plan and every open task file)
   node .claude/hooks/sof.mjs archive [<feature> | plan.md | TASK-N ...]
@@ -714,6 +768,7 @@ export async function main(argv) {
   }
   const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
   const P = paths(root);
+  if (cmd === 'status') return cmdStatus(P);
   if (cmd === 'validate') return cmdValidate(P, args, opts);
   if (cmd === 'archive') return cmdArchive(P, args, opts);
   help();

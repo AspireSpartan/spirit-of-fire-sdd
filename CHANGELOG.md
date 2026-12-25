@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.7.8: `/sof-auto`, the autonomous build, 2026-12-25
+
+With `handoff: gated`, building several planned features means saying "go" after every task. `/sof-auto` builds everything already planned, to the end, safely, after one round of approvals, and a fresh session can resume it. It came out of a first manual run of exactly that; the lessons from it are built in.
+
+### New
+- **`/sof-auto` skill** (`user-level/skills/sof-auto/SKILL.md`, run by Cutter, only when the user types it or plainly asks). `/sof-auto` builds the current branch's active plan; `/sof-auto <feature or branch> ...` those; `/sof-auto all` every branch with an unfinished plan.
+  - **Preflight, asked once:** it validates each plan, skips tasks on HOLD, orders the branches (a plan that needs another branch's work comes after it), shows the run, then asks **one round** for what the notebooks do not already record: commit each branch locally after its final review, which integration branch to merge into (or none, including merges a plan needs first), tagged test data on the **local** database, and browser check or waiver. Answers, order and delegation go into each branch's notebook before the first agent starts.
+  - **Delegated to Cutter:** open design and wording choices inside the plan, recorded as `Captain ruling` lines (and a `D-n` when something is left as it is) and listed in the final report. **Never delegated:** push, PR, deploy or release; writes to a hosted or live database or any `.env`; deleting data, files or branches the plan does not name; reversing a settled `Q-`/`D-`; undecided rules about money, permissions or data loss; paid services; anything a hook blocks.
+  - **Per branch, no pauses:** switch, refresh the Depot map (each branch has its own depot folder), do approved prerequisite merges first so reviews see the combined code; per task the ODST or Alice then Pelican; Douglas's final review; **every finding fixed before the commit** (after 2 failed rounds one more with Alice at effort high, then the branch is left uncommitted and independent branches continue). An agent at its turn limit is resumed once, then its unticked steps go to Alice.
+  - **Close-out:** `sof archive`, a local commit on the plan's branch naming the files (never `git add .`), the approved merge with the gate run on the integration branch (a failing gate stops the run), notebooks, `MEMORY.md`, `DECISIONS.md`.
+  - **Safety:** one session per working folder; never accept a migration tool's offer to reset a shared local database; the notebook is updated after every task so a new session resumes at the first unticked step without asking again; a new message from the user always wins. **It never pushes and never edits `spirit-of-fire.json`.**
+  - **Final report:** per branch tasks, verdicts, verified results, commit and merge hashes; every Captain ruling; what was not verified; each plan's manual **Release** steps; anything stopped or held.
+- **`node .claude/hooks/sof.mjs status`** (used by `/sof-auto status`): every unfinished plan on every branch of the depot, its tasks left, tasks on HOLD and the next step, with the current branch marked. A script: no agent, no tokens.
+- **Plan template:** an optional `## Release` block (manual steps before release: SQL, settings, secrets) and the **HOLD** convention (`### TASK-N: <title> HOLD`: not built, skipped by `/sof-auto`; `sof validate` reports its problems as warnings until the HOLD is lifted).
+
+### Changed
+- `CPT_CUTTER.md`: `/sof-auto` and `/sof-auto status` at the front door; section 2c: `/sof-auto` overrides `gated` for that run only, never edits `spirit-of-fire.json`, and its preflight answers are the user's word for that run's local commits and merges (push, deploy and live data still wait). Without the command, gated mode behaves as before.
+- `sof` skill helpers, README commands table (and two stale lines about task files), `sdd-plan`, the living docs' `HOW_IT_WORKS.md` template. The installers already ship every skill folder, so `sof-auto` installs and upgrades with no installer change.
+
+### Upgrading from v0.7.7
+Run the installer with `-Update` (Windows) or `./install.sh --update` (Mac/Linux). Then, in a project with planned work: `/sof-auto status` to see what is left, and `/sof-auto` to build it.
+
+### Not verified
+- `/sof-auto` itself is a procedure Cutter follows; its full run (several branches, merges, a resumed session) was not run here. `sof status`, `sof validate` with HOLD tasks and the Release block were tested on sample projects (project depot and a global depot with two branches).
+
 ## v0.7.7: leaner agents, turn limits and a cheaper light mode, 2026-12-17
 
 Every agent run loads its whole agent file and whatever it reads at startup, and a stuck agent keeps spending until it gives up. This version cuts both, and brings the v0.7.4 idea (carry the rules in the work file, not the depot) to light mode.

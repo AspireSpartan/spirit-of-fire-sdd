@@ -48,6 +48,7 @@ You and the user, nobody else. This is the cheapest way to find the hard questio
 
 ## Two helpers
 
+- `/sof-auto [<feature or branch> ... | all]`: build already planned work to the end without stopping between tasks (its own skill, `sof-auto`; one round of approvals first). `/sof-auto status` runs `node .claude/hooks/sof.mjs status` and starts no agent.
 - `/sof validate [<feature> | TASK-N ...]`: run `node .claude/hooks/sof.mjs validate` and relay the `FIX` lines. Every active plan and open task file by default.
 - `/sof status`: the same as `/sitrep`.
 

@@ -50,6 +50,7 @@ A new module, a schema or API change, or an unclear business rule: write `spec.m
   - **Done when:** one line.
   - **No proof work before the first edit:** no baseline screenshots, style dumps or browser runs inside a task. A UI feature is checked in a browser once, by Douglas in the final review: fill the plan's **Browser check** block (routes, roles, overlays from `BROWSER_CHECKS.md`).
 - **Browser check:** the routes, roles and overlays for Douglas's one browser run, or `none`.
+- **Release** (optional): manual steps before release (SQL, settings, secrets), one per line. A task that must wait gets `HOLD` in its heading.
 - **Final review:** left for Douglas.
 - **Doc deltas:** one block for the whole feature (format in the template): `ADDED`, `MODIFIED S-n (base TASK-m or seed)`, `REMOVED`, `SETTLED`, or `none`. Grep the `SYSTEM.md` Index first and change an existing section instead of adding a twin. Every user answer from step 4 becomes a `SETTLED` line.
 
